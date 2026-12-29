@@ -1,0 +1,2022 @@
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FINWISE — Smart Personal Finance Management</title>
+  <!-- Font Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'sans-serif'] },
+          colors: {
+            navy: {
+              DEFAULT: '#0f294a',
+              light: '#1b3f6e',
+              dark: '#09192f',
+            },
+          },
+        },
+      },
+    };
+  </script>
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    body { font-family: 'Inter', sans-serif; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+    .dark ::-webkit-scrollbar-thumb { background: #334155; }
+    @media print {
+      aside, header, .no-print { display: none !important; }
+      body, main { background: #fff !important; color: #000 !important; padding: 0 !important; margin: 0 !important; }
+      .print-break { page-break-inside: avoid; }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 transition-colors duration-200">
+  <div id="app" class="min-h-screen flex">
+    <!-- Mobile Sidebar Overlay -->
+    <div id="sidebarOverlay" class="fixed inset-0 z-40 bg-slate-950/60 hidden lg:hidden" onclick="toggleSidebar(false)"></div>
+
+    <!-- Sidebar -->
+    <aside id="sidebar" class="fixed inset-y-0 left-0 z-50 w-64 bg-navy text-white flex flex-col transform -translate-x-full lg:translate-x-0 lg:static transition-transform duration-200">
+      <div class="flex items-center justify-between px-5 py-5 border-b border-white/10">
+        <div class="flex items-center gap-2.5">
+          <div class="h-9 w-9 rounded-xl bg-emerald-500 flex items-center justify-center font-extrabold text-white shadow-lg">F</div>
+          <div>
+            <h1 class="text-base font-extrabold tracking-tight leading-none">FINWISE</h1>
+            <p class="text-[10px] text-blue-200/80 mt-0.5">Smart Finance Manager</p>
+          </div>
+        </div>
+        <button class="lg:hidden p-1.5 rounded-lg hover:bg-white/10" onclick="toggleSidebar(false)">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <nav id="sidebarNav" class="flex-1 overflow-y-auto px-3 py-4 space-y-1"></nav>
+
+      <div class="border-t border-white/10 p-4 text-[11px] text-blue-200/80">
+        <div class="flex items-center justify-between">
+          <span class="flex items-center gap-1.5">
+            <span class="h-2 w-2 rounded-full bg-emerald-400"></span>
+            Tersimpan Lokal
+          </span>
+          <span class="font-bold text-white" id="sidebarCurrency">IDR</span>
+        </div>
+        <p id="sidebarUserName" class="mt-1.5 truncate font-semibold text-white/95">Pengguna FinWise</p>
+      </div>
+    </aside>
+
+    <!-- Main Wrapper -->
+    <div class="flex-1 flex flex-col min-w-0">
+      <!-- Top Header -->
+      <header class="sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-slate-200 dark:border-slate-800 bg-white/90 dark:bg-slate-900/90 backdrop-blur px-4 sm:px-6 py-3.5">
+        <div class="flex items-center gap-3 min-w-0">
+          <button onclick="toggleSidebar(true)" class="lg:hidden rounded-xl border border-slate-200 dark:border-slate-700 p-2 text-slate-600 dark:text-slate-300">
+            <i data-lucide="menu" class="w-5 h-5"></i>
+          </button>
+          <div class="min-w-0">
+            <h2 id="pageTitle" class="text-base sm:text-lg font-bold text-slate-900 dark:text-white truncate">Dashboard</h2>
+            <p id="headerDate" class="text-[11px] text-slate-500 dark:text-slate-400 hidden sm:block"></p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 no-print">
+          <button onclick="toggleDarkMode()" class="flex items-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-xs font-semibold hover:bg-slate-100 dark:hover:bg-slate-700 transition" title="Mode Gelap/Terang">
+            <i id="themeIcon" data-lucide="moon" class="w-4 h-4 text-navy dark:text-amber-400"></i>
+            <span class="hidden sm:inline" id="themeLabel">Gelap</span>
+          </button>
+          <button onclick="switchTab('expenses'); openExpenseModal();" class="flex items-center gap-1.5 rounded-xl bg-navy dark:bg-emerald-600 px-3.5 py-2 text-xs font-semibold text-white hover:opacity-90 transition shadow-sm">
+            <i data-lucide="plus" class="w-4 h-4"></i>
+            <span class="hidden sm:inline">Catat Pengeluaran</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Dynamic Content Container -->
+      <main id="mainContent" class="flex-1 p-4 sm:p-6 max-w-7xl w-full mx-auto"></main>
+    </div>
+  </div>
+
+  <!-- Reusable Modal -->
+  <div id="modalBackdrop" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 backdrop-blur-sm p-4">
+    <div id="modalBox" class="w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl">
+      <div class="sticky top-0 z-10 flex items-center justify-between border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-5 py-4">
+        <h3 id="modalTitle" class="text-base font-bold text-slate-900 dark:text-white">Judul</h3>
+        <button onclick="closeModal()" class="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div id="modalBody" class="p-5"></div>
+    </div>
+  </div>
+
+  <!-- Confirm Modal (No alert/confirm) -->
+  <div id="confirmBackdrop" class="fixed inset-0 z-[60] hidden items-center justify-center bg-slate-950/60 backdrop-blur-sm p-4">
+    <div class="w-full max-w-sm rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-2xl">
+      <div class="flex items-start gap-3">
+        <div class="p-2 rounded-xl bg-red-500/10 text-red-600 dark:text-red-400">
+          <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h4 id="confirmTitle" class="text-sm font-bold text-slate-900 dark:text-white">Konfirmasi</h4>
+          <p id="confirmMessage" class="mt-1 text-xs text-slate-500 dark:text-slate-400"></p>
+        </div>
+      </div>
+      <div class="mt-5 flex justify-end gap-2">
+        <button onclick="closeConfirm()" class="px-3.5 py-2 text-xs font-semibold rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800">Batal</button>
+        <button id="confirmOkBtn" class="px-3.5 py-2 text-xs font-semibold rounded-xl bg-red-600 text-white hover:bg-red-700">Ya, Lanjutkan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-[70] flex flex-col gap-2"></div>
+
+  <script>
+    // =========================================================================
+    // 1. STATE, CONSTANTS & LOCALSTORAGE PERSISTENCE
+    // =========================================================================
+    const STORAGE_KEY = 'finwise_smart_finance_v1';
+
+    const INCOME_CATEGORIES = ['Gaji', 'Bisnis', 'Freelance', 'Bonus', 'Investasi', 'Hadiah', 'Lainnya'];
+    const INCOME_PERIODS = ['Harian', 'Mingguan', 'Bulanan', 'Tahunan', 'Tidak Tetap'];
+    const EXPENSE_CATEGORIES = [
+      'Makanan dan minuman', 'Transportasi', 'Tempat tinggal', 'Pendidikan',
+      'Kesehatan', 'Hiburan', 'Belanja', 'Tagihan', 'Kebutuhan pribadi', 'Sosial', 'Lain-lain'
+    ];
+    const SAVING_TYPES = [
+      'Tabungan pribadi', 'Tabungan pendidikan', 'Tabungan liburan',
+      'Tabungan pembelian barang', 'Tabungan jangka panjang', 'Dana darurat'
+    ];
+    const PRIORITY_LABELS = {
+      1: { label: 'Sangat penting', cls: 'bg-red-500/10 text-red-600 dark:text-red-400 border-red-500/20' },
+      2: { label: 'Penting', cls: 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20' },
+      3: { label: 'Menengah', cls: 'bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/20' },
+      4: { label: 'Keinginan', cls: 'bg-slate-500/10 text-slate-600 dark:text-slate-400 border-slate-500/20' },
+    };
+    const CHART_COLORS = [
+      '#0f294a', '#10b981', '#3b82f6', '#f59e0b', '#ef4444',
+      '#8b5cf6', '#06b6d4', '#ec4899', '#64748b', '#84cc16', '#f97316'
+    ];
+
+    // Tab navigation: Tabungan & Target digabung, ditambah Piutang & Kebutuhan Dasar
+    const NAV_ITEMS = [
+      { id: 'dashboard', label: 'Dashboard', icon: 'layout-dashboard' },
+      { id: 'incomes', label: 'Pemasukan', icon: 'trending-up' },
+      { id: 'expenses', label: 'Pengeluaran', icon: 'trending-down' },
+      { id: 'budgets', label: 'Anggaran', icon: 'pie-chart' },
+      { id: 'basic_needs', label: 'Kebutuhan Dasar', icon: 'shopping-bag' },
+      { id: 'savings', label: 'Tabungan & Target', icon: 'piggy-bank' },
+      { id: 'emergency', label: 'Dana Darurat', icon: 'shield-alert' },
+      { id: 'debts', label: 'Utang & Kewajiban', icon: 'credit-card' },
+      { id: 'receivables', label: 'Piutang (Orang Utang)', icon: 'hand-coins' },
+      { id: 'evaluation', label: 'Evaluasi Keuangan', icon: 'activity' },
+      { id: 'ai', label: 'AI Financial Advisor', icon: 'sparkles' },
+      { id: 'calendar', label: 'Kalender', icon: 'calendar' },
+      { id: 'reports', label: 'Laporan', icon: 'file-text' },
+      { id: 'settings', label: 'Pengaturan', icon: 'settings' },
+    ];
+
+    function todayStr() {
+      return new Date().toISOString().split('T')[0];
+    }
+
+    function addDays(dateStr, days) {
+      const d = new Date(dateStr || todayStr());
+      d.setDate(d.getDate() + days);
+      return d.toISOString().split('T')[0];
+    }
+
+    function getDefaultBasicNeeds() {
+      return [
+        { id: 'bn-1', name: 'Beras & Sembako', category: 'Pangan', price: 350000, selected: true },
+        { id: 'bn-2', name: 'Tagihan Listrik (PLN)', category: 'Utilitas', price: 250000, selected: true },
+        { id: 'bn-3', name: 'Air Bersih (PDAM)', category: 'Utilitas', price: 80000, selected: true },
+        { id: 'bn-4', name: 'Gas Elpiji', category: 'Dapur', price: 50000, selected: true },
+        { id: 'bn-5', name: 'Paket Internet / Kuota', category: 'Komunikasi', price: 150000, selected: true },
+        { id: 'bn-6', name: 'Sabun, Sampo & Kebersihan', category: 'Kebersihan', price: 120000, selected: false },
+      ];
+    }
+
+    function getDefaultState() {
+      const nextYear = new Date();
+      nextYear.setFullYear(nextYear.getFullYear() + 1);
+      return {
+        darkMode: false,
+        profile: { name: 'Pengguna FinWise', email: 'pengguna@finwise.id', currency: 'IDR' },
+        wallets: [
+          { id: 'w-cash', name: 'Tunai / Dompet', type: 'Tunai', initialBalance: 0 },
+          { id: 'w-bank', name: 'Rekening Bank Utama', type: 'Bank', initialBalance: 0 },
+          { id: 'w-ewallet', name: 'E-Wallet', type: 'E-Wallet', initialBalance: 0 },
+        ],
+        incomes: [],
+        expenses: [],
+        transfers: [],
+        budgets: [
+          { category: 'Makanan dan minuman', limit: 1000000 },
+          { category: 'Transportasi', limit: 500000 },
+          { category: 'Hiburan', limit: 300000 },
+          { category: 'Kebutuhan pribadi', limit: 400000 },
+        ],
+        savings: [
+          {
+            id: 'sav-emg',
+            name: 'Dana Darurat Utama',
+            type: 'Dana darurat',
+            target: 18000000,
+            balance: 0,
+            deadline: nextYear.toISOString().split('T')[0],
+            history: [],
+          },
+        ],
+        goals: [],
+        debts: [],
+        receivables: [],
+        basicNeeds: getDefaultBasicNeeds(),
+        basicNeedsBudget: 1500000,
+        emergencyConfig: { monthlyEssential: 3000000, targetMonths: 6 },
+      };
+    }
+
+    // Safe migration helper for both localStorage & old JSON imports
+    function migrateState(parsed) {
+      const def = getDefaultState();
+      if (!parsed || typeof parsed !== 'object') return def;
+      const merged = {
+        ...def,
+        ...parsed,
+        profile: { ...def.profile, ...(parsed.profile || {}) },
+        emergencyConfig: { ...def.emergencyConfig, ...(parsed.emergencyConfig || {}) },
+        wallets: Array.isArray(parsed.wallets) && parsed.wallets.length ? parsed.wallets : def.wallets,
+        incomes: Array.isArray(parsed.incomes) ? parsed.incomes : [],
+        expenses: Array.isArray(parsed.expenses) ? parsed.expenses : [],
+        transfers: Array.isArray(parsed.transfers) ? parsed.transfers : [],
+        budgets: Array.isArray(parsed.budgets) ? parsed.budgets : def.budgets,
+        savings: Array.isArray(parsed.savings) ? parsed.savings.map((s) => ({
+          ...s,
+          balance: Number(s.balance || 0),
+          target: Number(s.target || 0),
+          history: Array.isArray(s.history) ? s.history : [],
+        })) : def.savings,
+        goals: Array.isArray(parsed.goals) ? parsed.goals.map((g) => ({
+          ...g,
+          collected: Number(g.collected || 0),
+          target: Number(g.target || 0),
+          priority: Number(g.priority || 3),
+          history: Array.isArray(g.history) ? g.history : [],
+        })) : [],
+        debts: Array.isArray(parsed.debts) ? parsed.debts : [],
+        receivables: Array.isArray(parsed.receivables) ? parsed.receivables : [],
+        basicNeeds: Array.isArray(parsed.basicNeeds) ? parsed.basicNeeds : [],
+        basicNeedsBudget: Number(parsed.basicNeedsBudget ?? def.basicNeedsBudget),
+      };
+      return merged;
+    }
+
+    let state = loadState();
+    let currentTab = 'dashboard';
+    let periodType = 'monthly';
+    let customRange = {
+      start: new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString().split('T')[0],
+      end: todayStr(),
+    };
+    let incomeFilter = 'Semua';
+    let expenseSearch = '';
+    let expenseCatFilter = 'Semua';
+    let expenseDateFilter = '';
+    let goalSimAmount = 2000000;
+    let aiMessages = [
+      {
+        role: 'assistant',
+        text: 'Halo! Saya AI Financial Advisor FINWISE. Klik salah satu pertanyaan cepat atau ketik pertanyaan Anda untuk menganalisis data keuangan aktual secara lokal.',
+      },
+    ];
+    let charts = {};
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return getDefaultState();
+        return migrateState(JSON.parse(raw));
+      } catch (e) {
+        return getDefaultState();
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        showToast('Gagal menyimpan ke localStorage', 'error');
+      }
+    }
+
+    function formatIDR(num) {
+      const val = Number(num) || 0;
+      return new Intl.NumberFormat('id-ID', {
+        style: 'currency',
+        currency: state.profile.currency || 'IDR',
+        maximumFractionDigits: 0,
+      }).format(val);
+    }
+
+    function formatCompact(num) {
+      const v = Number(num) || 0;
+      if (Math.abs(v) >= 1e9) return `Rp${(v / 1e9).toFixed(1)}M`;
+      if (Math.abs(v) >= 1e6) return `Rp${(v / 1e6).toFixed(1)}jt`;
+      if (Math.abs(v) >= 1e3) return `Rp${(v / 1e3).toFixed(0)}rb`;
+      return `Rp${v}`;
+    }
+
+    function esc(str) {
+      return String(str || '').replace(/[&<>"']/g, (m) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
+
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toastContainer');
+      const el = document.createElement('div');
+      const bg = type === 'error' ? 'bg-red-600' : type === 'warning' ? 'bg-amber-500' : 'bg-navy dark:bg-emerald-600';
+      el.className = `${bg} text-white text-xs font-semibold px-4 py-3 rounded-xl shadow-xl flex items-center gap-2 transition-all`;
+      el.innerHTML = `<span>${esc(message)}</span>`;
+      container.appendChild(el);
+      setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 300); }, 3200);
+    }
+
+    function openModal(title, htmlContent, maxWidthClass = 'max-w-lg') {
+      document.getElementById('modalTitle').textContent = title;
+      document.getElementById('modalBody').innerHTML = htmlContent;
+      const box = document.getElementById('modalBox');
+      box.className = `w-full ${maxWidthClass} max-h-[90vh] overflow-y-auto rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl`;
+      const backdrop = document.getElementById('modalBackdrop');
+      backdrop.classList.remove('hidden');
+      backdrop.classList.add('flex');
+      lucide.createIcons();
+    }
+
+    function closeModal() {
+      const backdrop = document.getElementById('modalBackdrop');
+      backdrop.classList.add('hidden');
+      backdrop.classList.remove('flex');
+    }
+
+    function openConfirm(title, message, onOk) {
+      document.getElementById('confirmTitle').textContent = title;
+      document.getElementById('confirmMessage').textContent = message;
+      const okBtn = document.getElementById('confirmOkBtn');
+      okBtn.onclick = () => { closeConfirm(); onOk(); };
+      const backdrop = document.getElementById('confirmBackdrop');
+      backdrop.classList.remove('hidden');
+      backdrop.classList.add('flex');
+      lucide.createIcons();
+    }
+
+    function closeConfirm() {
+      const backdrop = document.getElementById('confirmBackdrop');
+      backdrop.classList.add('hidden');
+      backdrop.classList.remove('flex');
+    }
+
+    function toggleSidebar(show) {
+      const sb = document.getElementById('sidebar');
+      const ov = document.getElementById('sidebarOverlay');
+      if (show) { sb.classList.remove('-translate-x-full'); ov.classList.remove('hidden'); }
+      else { sb.classList.add('-translate-x-full'); ov.classList.add('hidden'); }
+    }
+
+    function applyTheme() {
+      const html = document.documentElement;
+      if (state.darkMode) html.classList.add('dark');
+      else html.classList.remove('dark');
+      const icon = document.getElementById('themeIcon');
+      const label = document.getElementById('themeLabel');
+      if (icon) icon.setAttribute('data-lucide', state.darkMode ? 'sun' : 'moon');
+      if (label) label.textContent = state.darkMode ? 'Terang' : 'Gelap';
+      lucide.createIcons();
+    }
+
+    function toggleDarkMode() {
+      state.darkMode = !state.darkMode;
+      saveState();
+      applyTheme();
+      render();
+    }
+
+    // =========================================================================
+    // 2. CENTRALIZED CALCULATIONS
+    // =========================================================================
+    function getDateRange() {
+      const now = new Date();
+      const end = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      let start = new Date(end);
+      if (periodType === 'weekly') start.setDate(end.getDate() - 6);
+      else if (periodType === 'monthly') start = new Date(now.getFullYear(), now.getMonth(), 1);
+      else if (periodType === 'yearly') start = new Date(now.getFullYear(), 0, 1);
+      else return { start: customRange.start || todayStr(), end: customRange.end || todayStr() };
+      return { start: start.toISOString().split('T')[0], end: end.toISOString().split('T')[0] };
+    }
+
+    function computeMetrics() {
+      const range = getDateRange();
+      const inRange = (d) => d && d >= range.start && d <= range.end;
+      const actualIncomes = state.incomes.filter((i) => i.status === 'Aktual');
+      const periodIncomes = actualIncomes.filter((i) => inRange(i.date));
+      const periodExpenses = state.expenses.filter((e) => inRange(e.date));
+
+      const totalIncomeAll = actualIncomes.reduce((s, i) => s + Number(i.amount || 0), 0);
+      // Only wallet-funded expenses reduce the wallet balance directly
+      const totalWalletExpenseAll = state.expenses
+        .filter((e) => !e.sourceType || e.sourceType === 'wallet')
+        .reduce((s, e) => s + Number(e.amount || 0), 0);
+      const totalIncomePeriod = periodIncomes.reduce((s, i) => s + Number(i.amount || 0), 0);
+      const totalExpensePeriod = periodExpenses.reduce((s, e) => s + Number(e.amount || 0), 0);
+
+      const walletBalances = {};
+      let initialSum = 0;
+      state.wallets.forEach((w) => {
+        walletBalances[w.id] = Number(w.initialBalance || 0);
+        initialSum += Number(w.initialBalance || 0);
+      });
+      actualIncomes.forEach((i) => { if (walletBalances[i.walletId] !== undefined) walletBalances[i.walletId] += Number(i.amount || 0); });
+      state.expenses.forEach((e) => {
+        if ((!e.sourceType || e.sourceType === 'wallet') && walletBalances[e.walletId] !== undefined) {
+          walletBalances[e.walletId] -= Number(e.amount || 0);
+        }
+      });
+      state.transfers.forEach((t) => {
+        if (walletBalances[t.fromWalletId] !== undefined) walletBalances[t.fromWalletId] -= Number(t.amount || 0);
+        if (walletBalances[t.toWalletId] !== undefined) walletBalances[t.toWalletId] += Number(t.amount || 0);
+      });
+      const totalBalance = initialSum + totalIncomeAll - totalWalletExpenseAll;
+
+      const totalEmergencyFund = state.savings
+        .filter((s) => s.type === 'Dana darurat')
+        .reduce((s, x) => s + Number(x.balance || 0), 0);
+      const totalSavings = state.savings.reduce((s, x) => s + Number(x.balance || 0), 0)
+        + state.goals.reduce((s, g) => s + Number(g.collected || 0), 0);
+
+      const totalReceivablesActive = state.receivables
+        .filter((r) => Number(r.remaining || 0) > 0)
+        .reduce((s, r) => s + Number(r.remaining || 0), 0);
+
+      const monthPrefix = new Date().toISOString().slice(0, 7);
+      const monthExpenses = state.expenses.filter((e) => (e.date || '').startsWith(monthPrefix));
+      const totalBudgetLimit = state.budgets.reduce((s, b) => s + Number(b.limit || 0), 0);
+      const budgetCats = new Set(state.budgets.map((b) => b.category));
+      const totalBudgetUsed = monthExpenses
+        .filter((e) => budgetCats.has(e.category))
+        .reduce((s, e) => s + Number(e.amount || 0), 0);
+      const remainingBudgetMonth = totalBudgetLimit - totalBudgetUsed;
+      const savingsRate = totalIncomePeriod > 0
+        ? Math.max(0, Math.round(((totalIncomePeriod - totalExpensePeriod) / totalIncomePeriod) * 100))
+        : 0;
+
+      // Notifications
+      const notifications = [];
+      state.budgets.forEach((b) => {
+        const used = monthExpenses.filter((e) => e.category === b.category).reduce((s, e) => s + Number(e.amount || 0), 0);
+        if (b.limit > 0) {
+          const pct = (used / b.limit) * 100;
+          if (pct > 100) notifications.push({ type: 'danger', title: `Anggaran ${b.category} Melebihi Batas`, desc: `Terpakai ${formatIDR(used)} dari ${formatIDR(b.limit)} (${pct.toFixed(0)}%).` });
+          else if (pct >= 90) notifications.push({ type: 'danger', title: `Anggaran ${b.category} Mencapai ${pct.toFixed(0)}%`, desc: `Sisa anggaran tinggal ${formatIDR(b.limit - used)}.` });
+          else if (pct >= 70) notifications.push({ type: 'warning', title: `Peringatan Anggaran ${b.category} (${pct.toFixed(0)}%)`, desc: `Penggunaan sudah melewati 70%.` });
+        }
+      });
+      const now = new Date();
+      state.debts.forEach((d) => {
+        if (d.remaining > 0 && d.dueDate) {
+          const diff = Math.ceil((new Date(d.dueDate) - now) / 86400000);
+          if (diff <= 7) {
+            notifications.push({
+              type: diff < 0 ? 'danger' : 'warning',
+              title: diff < 0 ? `${d.isReplacementDebt ? 'Utang Penggantian' : 'Cicilan'} ${d.name} Terlambat ${Math.abs(diff)} hari` : `Jatuh Tempo ${d.name} dalam ${diff} hari`,
+              desc: `Sisa wajib dibayar: ${formatIDR(d.remaining)}.`,
+            });
+          }
+        }
+      });
+      const plannedCount = state.incomes.filter((i) => i.status === 'Direncanakan').length;
+      if (plannedCount > 0) {
+        notifications.push({ type: 'info', title: `${plannedCount} Pemasukan Direncanakan`, desc: 'Tandai Aktual saat dana sudah diterima.' });
+      }
+
+      return {
+        range, actualIncomes, periodIncomes, periodExpenses, monthExpenses,
+        totalIncomeAll, totalExpenseAll: totalWalletExpenseAll, totalIncomePeriod, totalExpensePeriod,
+        totalBalance, walletBalances, totalSavings, totalEmergencyFund, totalReceivablesActive,
+        totalBudgetLimit, totalBudgetUsed, remainingBudgetMonth, savingsRate, notifications,
+      };
+    }
+
+    function destroyCharts() {
+      Object.values(charts).forEach((c) => c && c.destroy());
+      charts = {};
+    }
+
+    function switchTab(tabId) {
+      currentTab = tabId;
+      toggleSidebar(false);
+      render();
+    }
+
+    function renderSidebar(notifCount) {
+      const nav = document.getElementById('sidebarNav');
+      nav.innerHTML = NAV_ITEMS.map((item) => {
+        const active = item.id === currentTab;
+        const badge = item.id === 'dashboard' && notifCount > 0
+          ? `<span class="ml-auto rounded-full bg-red-500 px-1.5 py-0.5 text-[10px] font-bold text-white">${notifCount}</span>` : '';
+        return `
+          <button onclick="switchTab('${item.id}')" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold transition ${
+            active ? 'bg-emerald-500 text-white shadow-sm' : 'text-blue-100/80 hover:bg-white/10 hover:text-white'
+          }">
+            <i data-lucide="${item.icon}" class="w-4 h-4 shrink-0"></i>
+            <span class="truncate">${item.label}</span>
+            ${badge}
+          </button>`;
+      }).join('');
+      document.getElementById('sidebarUserName').textContent = state.profile.name;
+      document.getElementById('sidebarCurrency').textContent = state.profile.currency;
+      document.getElementById('pageTitle').textContent = NAV_ITEMS.find((n) => n.id === currentTab)?.label || 'FINWISE';
+      document.getElementById('headerDate').textContent = new Date().toLocaleDateString('id-ID', {
+        weekday: 'long', day: 'numeric', month: 'long', year: 'numeric',
+      });
+    }
+
+    function statCardHTML(title, value, subtitle = '', icon = 'wallet', accent = 'navy') {
+      const styles = {
+        navy: 'bg-navy/10 text-navy dark:bg-blue-500/20 dark:text-blue-300',
+        green: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
+        red: 'bg-red-500/10 text-red-600 dark:text-red-400',
+        amber: 'bg-amber-500/10 text-amber-600 dark:text-amber-400',
+        blue: 'bg-sky-500/10 text-sky-600 dark:text-sky-400',
+      };
+      return `
+        <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-5 shadow-sm print-break">
+          <div class="flex items-start justify-between gap-2">
+            <div class="min-w-0">
+              <p class="text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400 truncate">${esc(title)}</p>
+              <p class="mt-1.5 text-lg sm:text-xl font-bold text-slate-900 dark:text-white truncate">${esc(value)}</p>
+            </div>
+            <div class="p-2.5 rounded-xl shrink-0 ${styles[accent] || styles.navy}">
+              <i data-lucide="${icon}" class="w-5 h-5"></i>
+            </div>
+          </div>
+          ${subtitle ? `<p class="mt-2 text-xs text-slate-500 dark:text-slate-400 truncate">${esc(subtitle)}</p>` : ''}
+        </div>`;
+    }
+
+    // =========================================================================
+    // 3. MAIN RENDER ROUTER
+    // =========================================================================
+    function render() {
+      destroyCharts();
+      const m = computeMetrics();
+      renderSidebar(m.notifications.length);
+      const main = document.getElementById('mainContent');
+
+      switch (currentTab) {
+        case 'dashboard': renderDashboard(main, m); break;
+        case 'incomes': renderIncomes(main); break;
+        case 'expenses': renderExpenses(main); break;
+        case 'budgets': renderBudgets(main, m); break;
+        case 'basic_needs': renderBasicNeeds(main); break;
+        case 'savings': renderSavingsAndGoals(main, m); break;
+        case 'goals': renderSavingsAndGoals(main, m); break; // alias
+        case 'emergency': renderEmergency(main, m); break;
+        case 'debts': renderDebts(main); break;
+        case 'receivables': renderReceivables(main); break;
+        case 'evaluation': renderEvaluation(main, m); break;
+        case 'ai': renderAI(main, m); break;
+        case 'calendar': renderCalendar(main, m); break;
+        case 'reports': renderReports(main, m); break;
+        case 'settings': renderSettings(main, m); break;
+        default: renderDashboard(main, m);
+      }
+      lucide.createIcons();
+    }
+
+    function setPeriod(p) { periodType = p; render(); }
+    function setCustomRange(key, val) { customRange[key] = val; render(); }
+
+    // --- DASHBOARD ---
+    function renderDashboard(el, m) {
+      const recent = [
+        ...state.incomes.slice(0, 5).map((i) => ({ title: i.source || i.category, sub: `${i.category} • ${i.date} • ${i.status}`, amt: i.amount, type: 'in', date: i.date })),
+        ...state.expenses.slice(0, 5).map((e) => ({ title: e.description || e.category, sub: `${e.category} • ${e.date} • ${e.sourceLabel || 'Dompet'}`, amt: e.amount, type: 'out', date: e.date })),
+      ].sort((a, b) => (b.date || '').localeCompare(a.date || '')).slice(0, 6);
+
+      el.innerHTML = `
+        <div class="space-y-6">
+          <!-- Period Filter -->
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4">
+            <div class="flex flex-wrap gap-2">
+              ${[['weekly','Mingguan'],['monthly','Bulanan'],['yearly','Tahunan'],['custom','Rentang Khusus']].map(([id, lbl]) => `
+                <button onclick="setPeriod('${id}')" class="px-3 py-1.5 rounded-xl text-xs font-semibold transition ${
+                  periodType === id ? 'bg-navy dark:bg-emerald-600 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+                }">${lbl}</button>`).join('')}
+            </div>
+            ${periodType === 'custom' ? `
+              <div class="flex items-center gap-2 text-xs">
+                <input type="date" value="${customRange.start}" onchange="setCustomRange('start', this.value)" class="rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2.5 py-1.5" />
+                <span>s/d</span>
+                <input type="date" value="${customRange.end}" onchange="setCustomRange('end', this.value)" class="rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2.5 py-1.5" />
+              </div>` : `<span class="text-xs text-slate-500">Periode: <strong>${m.range.start}</strong> s/d <strong>${m.range.end}</strong></span>`}
+          </div>
+
+          <!-- Summary Cards -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            ${statCardHTML('Total Saldo Dompet', formatIDR(m.totalBalance), `${state.wallets.length} dompet/rekening`, 'wallet', 'navy')}
+            ${statCardHTML('Total Pemasukan', formatIDR(m.totalIncomePeriod), `${m.periodIncomes.length} transaksi aktual`, 'trending-up', 'green')}
+            ${statCardHTML('Total Pengeluaran', formatIDR(m.totalExpensePeriod), `${m.periodExpenses.length} transaksi`, 'trending-down', 'red')}
+            ${statCardHTML('Persentase Ditabung', `${m.savingsRate}%`, 'Dari pemasukan periode ini', 'activity', m.savingsRate >= 20 ? 'green' : 'amber')}
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            ${statCardHTML('Total Tabungan & Target', formatIDR(m.totalSavings), `${state.savings.length} tabungan • ${state.goals.length} target`, 'piggy-bank', 'blue')}
+            ${statCardHTML('Total Dana Darurat', formatIDR(m.totalEmergencyFund), 'Terpisah dari saldo harian', 'shield-alert', 'green')}
+            ${statCardHTML('Piutang Aktif', formatIDR(m.totalReceivablesActive), `${state.receivables.filter((r) => r.remaining > 0).length} peminjam aktif`, 'hand-coins', 'amber')}
+            ${statCardHTML('Sisa Anggaran Bulan Ini', formatIDR(m.remainingBudgetMonth), m.remainingBudgetMonth < 0 ? 'Melebihi batas anggaran!' : 'Sesuai batas anggaran', 'pie-chart', m.remainingBudgetMonth < 0 ? 'red' : 'navy')}
+          </div>
+
+          <!-- Charts -->
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5">
+              <h3 class="text-sm font-bold mb-4">Pemasukan vs Pengeluaran</h3>
+              <div class="h-64 relative"><canvas id="chartCashflow"></canvas></div>
+            </div>
+            <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5">
+              <h3 class="text-sm font-bold mb-4">Perkembangan Saldo</h3>
+              <div class="h-64 relative"><canvas id="chartBalance"></canvas></div>
+            </div>
+            <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5">
+              <h3 class="text-sm font-bold mb-4">Persentase Pengeluaran per Kategori</h3>
+              <div class="h-64 relative"><canvas id="chartCategory"></canvas></div>
+            </div>
+            <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5">
+              <h3 class="text-sm font-bold mb-4">Perkembangan Tabungan</h3>
+              <div class="h-64 relative"><canvas id="chartSavings"></canvas></div>
+            </div>
+          </div>
+
+          <!-- Recent Activity & Notifications -->
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5">
+              <div class="flex items-center justify-between mb-4">
+                <h3 class="text-sm font-bold">Aktivitas Keuangan Terbaru</h3>
+                <button onclick="switchTab('expenses')" class="text-xs font-semibold text-navy dark:text-emerald-400 hover:underline">Lihat Semua</button>
+              </div>
+              ${recent.length === 0 ? `<p class="text-xs text-slate-500 py-8 text-center">Belum ada transaksi tercatat.</p>` : `
+                <div class="divide-y divide-slate-100 dark:divide-slate-800">
+                  ${recent.map((r) => `
+                    <div class="flex items-center justify-between py-3 text-xs gap-2">
+                      <div class="min-w-0">
+                        <p class="font-semibold truncate">${esc(r.title)}</p>
+                        <p class="text-[11px] text-slate-500">${esc(r.sub)}</p>
+                      </div>
+                      <span class="font-bold shrink-0 ${r.type === 'in' ? 'text-emerald-600' : 'text-red-600'}">${r.type === 'in' ? '+' : '-'}${formatIDR(r.amt)}</span>
+                    </div>`).join('')}
+                </div>`}
+            </div>
+
+            <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5">
+              <h3 class="text-sm font-bold mb-4 flex items-center gap-2"><i data-lucide="bell" class="w-4 h-4 text-amber-500"></i> Notifikasi Penting</h3>
+              ${m.notifications.length === 0 ? `<p class="text-xs text-emerald-600 py-8 text-center font-semibold">Semua kondisi keuangan terkendali dengan baik!</p>` : `
+                <div class="space-y-2.5">
+                  ${m.notifications.map((n) => `
+                    <div class="rounded-xl border p-3 text-xs ${
+                      n.type === 'danger' ? 'border-red-500/30 bg-red-500/5 text-red-700 dark:text-red-300'
+                      : n.type === 'warning' ? 'border-amber-500/30 bg-amber-500/5 text-amber-700 dark:text-amber-300'
+                      : 'border-blue-500/30 bg-blue-500/5 text-blue-700 dark:text-blue-300'
+                    }">
+                      <p class="font-bold">${esc(n.title)}</p>
+                      <p class="mt-0.5 opacity-90">${esc(n.desc)}</p>
+                    </div>`).join('')}
+                </div>`}
+            </div>
+          </div>
+        </div>`;
+
+      const textColor = state.darkMode ? '#94a3b8' : '#475569';
+      const gridColor = state.darkMode ? 'rgba(148,163,184,0.12)' : 'rgba(148,163,184,0.25)';
+
+      const dayMap = {};
+      m.periodIncomes.forEach((i) => {
+        if (!dayMap[i.date]) dayMap[i.date] = { in: 0, out: 0 };
+        dayMap[i.date].in += Number(i.amount || 0);
+      });
+      m.periodExpenses.forEach((e) => {
+        if (!dayMap[e.date]) dayMap[e.date] = { in: 0, out: 0 };
+        dayMap[e.date].out += Number(e.amount || 0);
+      });
+      const dates = Object.keys(dayMap).sort();
+      let runBal = 0;
+      const balances = dates.map((d) => { runBal += dayMap[d].in - dayMap[d].out; return runBal; });
+
+      charts.cashflow = new Chart(document.getElementById('chartCashflow'), {
+        type: 'bar',
+        data: {
+          labels: dates.length ? dates.map((d) => d.slice(5)) : ['Belum ada data'],
+          datasets: [
+            { label: 'Pemasukan', data: dates.length ? dates.map((d) => dayMap[d].in) : [0], backgroundColor: '#10b981', borderRadius: 6 },
+            { label: 'Pengeluaran', data: dates.length ? dates.map((d) => dayMap[d].out) : [0], backgroundColor: '#ef4444', borderRadius: 6 },
+          ],
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          scales: {
+            x: { ticks: { color: textColor }, grid: { display: false } },
+            y: { ticks: { color: textColor, callback: formatCompact }, grid: { color: gridColor } },
+          },
+          plugins: { legend: { labels: { color: textColor } } },
+        },
+      });
+
+      charts.balance = new Chart(document.getElementById('chartBalance'), {
+        type: 'line',
+        data: {
+          labels: dates.length ? dates.map((d) => d.slice(5)) : ['Belum ada data'],
+          datasets: [{
+            label: 'Saldo Kumulatif',
+            data: dates.length ? balances : [0],
+            borderColor: state.darkMode ? '#38bdf8' : '#0f294a',
+            backgroundColor: 'rgba(59,130,246,0.15)',
+            fill: true, tension: 0.3,
+          }],
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          scales: {
+            x: { ticks: { color: textColor }, grid: { display: false } },
+            y: { ticks: { color: textColor, callback: formatCompact }, grid: { color: gridColor } },
+          },
+          plugins: { legend: { labels: { color: textColor } } },
+        },
+      });
+
+      const catMap = {};
+      m.periodExpenses.forEach((e) => { catMap[e.category] = (catMap[e.category] || 0) + Number(e.amount || 0); });
+      const catKeys = Object.keys(catMap);
+      charts.category = new Chart(document.getElementById('chartCategory'), {
+        type: 'doughnut',
+        data: {
+          labels: catKeys.length ? catKeys : ['Belum ada pengeluaran'],
+          datasets: [{ data: catKeys.length ? catKeys.map((k) => catMap[k]) : [1], backgroundColor: catKeys.length ? CHART_COLORS : ['#cbd5e1'] }],
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { position: 'right', labels: { color: textColor, boxWidth: 12, font: { size: 11 } } } },
+        },
+      });
+
+      const savLabels = [...state.savings.map((s) => s.name), ...state.goals.map((g) => g.name)];
+      const savBal = [...state.savings.map((s) => s.balance), ...state.goals.map((g) => g.collected)];
+      const savTarget = [...state.savings.map((s) => s.target), ...state.goals.map((g) => g.target)];
+      charts.savings = new Chart(document.getElementById('chartSavings'), {
+        type: 'bar',
+        data: {
+          labels: savLabels.length ? savLabels : ['Belum ada'],
+          datasets: [
+            { label: 'Terkumpul', data: savLabels.length ? savBal : [0], backgroundColor: '#10b981', borderRadius: 6 },
+            { label: 'Target', data: savLabels.length ? savTarget : [0], backgroundColor: '#0f294a', borderRadius: 6 },
+          ],
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          scales: {
+            x: { ticks: { color: textColor }, grid: { display: false } },
+            y: { ticks: { color: textColor, callback: formatCompact }, grid: { color: gridColor } },
+          },
+          plugins: { legend: { labels: { color: textColor } } },
+        },
+      });
+    }
+
+    // --- 2. INCOMES ---
+    function renderIncomes(el) {
+      const actualTotal = state.incomes.filter((i) => i.status === 'Aktual').reduce((s, i) => s + Number(i.amount || 0), 0);
+      const plannedTotal = state.incomes.filter((i) => i.status === 'Direncanakan').reduce((s, i) => s + Number(i.amount || 0), 0);
+      const list = state.incomes.filter((i) => incomeFilter === 'Semua' ? true : i.status === incomeFilter);
+
+      el.innerHTML = `
+        <div class="space-y-6">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            ${statCardHTML('Pemasukan Aktual', formatIDR(actualTotal), 'Sudah masuk saldo dompet', 'check-circle-2', 'green')}
+            ${statCardHTML('Pemasukan Direncanakan', formatIDR(plannedTotal), 'Belum memengaruhi saldo', 'clock', 'amber')}
+            <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 flex items-center justify-between">
+              <div><p class="text-xs font-semibold text-slate-500">Tambah Pemasukan</p><p class="text-[11px] text-slate-400">Harian, bulanan, tambahan</p></div>
+              <button onclick="openIncomeModal()" class="rounded-xl bg-emerald-600 px-4 py-2.5 text-xs font-bold text-white">+ Catat</button>
+            </div>
+          </div>
+
+          <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5">
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+              <h3 class="text-sm font-bold">Riwayat Pemasukan</h3>
+              <div class="flex gap-2">
+                ${['Semua','Aktual','Direncanakan'].map((st) => `
+                  <button onclick="incomeFilter='${st}'; render();" class="px-3 py-1.5 rounded-xl text-xs font-semibold ${
+                    incomeFilter === st ? 'bg-navy dark:bg-emerald-600 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+                  }">${st}</button>`).join('')}
+              </div>
+            </div>
+            ${list.length === 0 ? `<p class="text-xs text-slate-500 py-10 text-center">Belum ada data pemasukan.</p>` : `
+              <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs">
+                  <thead class="border-b border-slate-200 dark:border-slate-800 text-slate-500">
+                    <tr><th class="py-3 pr-3">Tanggal</th><th class="py-3 pr-3">Sumber</th><th class="py-3 pr-3">Kategori & Periode</th><th class="py-3 pr-3">Status</th><th class="py-3 pr-3 text-right">Nominal</th><th class="py-3 text-right">Aksi</th></tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                    ${list.map((i) => `
+                      <tr>
+                        <td class="py-3 pr-3 whitespace-nowrap">${esc(i.date)}</td>
+                        <td class="py-3 pr-3"><p class="font-semibold">${esc(i.source)}</p><p class="text-[11px] text-slate-500">${esc(i.notes || '')}</p></td>
+                        <td class="py-3 pr-3">${esc(i.category)} • ${esc(i.period)} ${i.recurring ? '<span class="text-blue-500 font-bold">(Berulang)</span>' : ''}</td>
+                        <td class="py-3 pr-3"><span class="rounded-full px-2 py-0.5 text-[10px] font-bold ${i.status === 'Aktual' ? 'bg-emerald-500/10 text-emerald-600' : 'bg-amber-500/10 text-amber-600'}">${esc(i.status)}</span></td>
+                        <td class="py-3 pr-3 text-right font-bold text-emerald-600 whitespace-nowrap">+${formatIDR(i.amount)}</td>
+                        <td class="py-3 text-right whitespace-nowrap">
+                          ${i.status === 'Direncanakan' ? `<button onclick="markIncomeActual('${i.id}')" class="rounded-lg bg-emerald-500/10 px-2 py-1 text-[10px] font-bold text-emerald-600 mr-1">Terima</button>` : ''}
+                          <button onclick="openIncomeModal('${i.id}')" class="p-1.5 text-slate-500 hover:text-navy">Edit</button>
+                          <button onclick="deleteIncome('${i.id}')" class="p-1.5 text-red-500">Hapus</button>
+                        </td>
+                      </tr>`).join('')}
+                  </tbody>
+                </table>
+              </div>`}
+          </div>
+        </div>`;
+    }
+
+    function openIncomeModal(id = null) {
+      const item = id ? state.incomes.find((i) => i.id === id) : null;
+      openModal(item ? 'Edit Pemasukan' : 'Catat Pemasukan', `
+        <form onsubmit="saveIncome(event, '${id || ''}')" class="space-y-4 text-xs">
+          <div class="grid grid-cols-2 gap-3">
+            <div><label class="block font-semibold mb-1">Nominal (Rp)</label><input id="incAmt" type="number" required min="1" value="${item ? item.amount : ''}" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2" /></div>
+            <div><label class="block font-semibold mb-1">Tanggal</label><input id="incDate" type="date" required value="${item ? item.date : todayStr()}" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2" /></div>
+          </div>
+          <div><label class="block font-semibold mb-1">Sumber Pemasukan</label><input id="incSrc" type="text" required value="${item ? esc(item.source) : ''}" placeholder="Contoh: Gaji Bulanan" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2" /></div>
+          <div class="grid grid-cols-2 gap-3">
+            <div><label class="block font-semibold mb-1">Kategori</label><select id="incCat" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2">${INCOME_CATEGORIES.map((c) => `<option ${item?.category === c ? 'selected' : ''}>${c}</option>`).join('')}</select></div>
+            <div><label class="block font-semibold mb-1">Periode Pencatatan</label><select id="incPer" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2">${INCOME_PERIODS.map((p) => `<option ${item?.period === p ? 'selected' : ''}>${p}</option>`).join('')}</select></div>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div><label class="block font-semibold mb-1">Status Dana</label><select id="incStatus" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2"><option value="Aktual" ${item?.status === 'Aktual' ? 'selected' : ''}>Aktual (Diterima)</option><option value="Direncanakan" ${item?.status === 'Direncanakan' ? 'selected' : ''}>Direncanakan</option></select></div>
+            <div><label class="block font-semibold mb-1">Dompet Tujuan</label><select id="incWallet" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2">${state.wallets.map((w) => `<option value="${w.id}" ${item?.walletId === w.id ? 'selected' : ''}>${esc(w.name)}</option>`).join('')}</select></div>
+          </div>
+          <label class="flex items-center gap-2"><input id="incRec" type="checkbox" ${item?.recurring ? 'checked' : ''} /> <span>Pemasukan berulang</span></label>
+          <div><label class="block font-semibold mb-1">Keterangan</label><textarea id="incNotes" rows="2" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2">${item ? esc(item.notes || '') : ''}</textarea></div>
+          <div class="flex justify-end gap-2"><button type="button" onclick="closeModal()" class="rounded-xl border border-slate-200 dark:border-slate-700 px-4 py-2 font-semibold">Batal</button><button type="submit" class="rounded-xl bg-emerald-600 px-5 py-2 font-bold text-white">Simpan</button></div>
+        </form>`);
+    }
+
+    function saveIncome(e, id) {
+      e.preventDefault();
+      const obj = {
+        id: id || `inc-${Date.now()}`,
+        amount: Number(document.getElementById('incAmt').value),
+        date: document.getElementById('incDate').value,
+        source: document.getElementById('incSrc').value.trim(),
+        category: document.getElementById('incCat').value,
+        period: document.getElementById('incPer').value,
+        status: document.getElementById('incStatus').value,
+        walletId: document.getElementById('incWallet').value,
+        recurring: document.getElementById('incRec').checked,
+        notes: document.getElementById('incNotes').value.trim(),
+      };
+      if (id) state.incomes = state.incomes.map((i) => i.id === id ? obj : i);
+      else state.incomes.unshift(obj);
+      saveState(); closeModal(); showToast('Pemasukan disimpan'); render();
+    }
+
+    function markIncomeActual(id) {
+      state.incomes = state.incomes.map((i) => i.id === id ? { ...i, status: 'Aktual' } : i);
+      saveState(); showToast('Pemasukan ditandai Aktual'); render();
+    }
+
+    function deleteIncome(id) {
+      openConfirm('Hapus Pemasukan?', 'Data pemasukan ini akan dihapus permanen.', () => {
+        state.incomes = state.incomes.filter((i) => i.id !== id);
+        saveState(); showToast('Pemasukan dihapus'); render();
+      });
+    }
+
+    // --- 3. EXPENSES (Bisa potong dari Tabungan / Target / Dana Darurat -> Utang Wajib Ganti 7 hari) ---
+    function renderExpenses(el) {
+      const filtered = state.expenses.filter((e) => {
+        const s = expenseSearch.toLowerCase();
+        const matchS = !s || (e.description || '').toLowerCase().includes(s) || e.category.toLowerCase().includes(s);
+        const matchC = expenseCatFilter === 'Semua' || e.category === expenseCatFilter;
+        const matchD = !expenseDateFilter || e.date === expenseDateFilter;
+        return matchS && matchC && matchD;
+      });
+      const needs = filtered.filter((e) => e.needWant === 'Kebutuhan').reduce((s, e) => s + Number(e.amount || 0), 0);
+      const wants = filtered.filter((e) => e.needWant === 'Keinginan').reduce((s, e) => s + Number(e.amount || 0), 0);
+
+      el.innerHTML = `
+        <div class="space-y-6">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            ${statCardHTML('Kebutuhan', formatIDR(needs), 'Primer & wajib', 'check-circle-2', 'navy')}
+            ${statCardHTML('Keinginan', formatIDR(wants), 'Gaya hidup & hiburan', 'alert-triangle', 'red')}
+            <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 flex items-center justify-between">
+              <div><p class="text-xs font-semibold text-slate-500">Tambah Pengeluaran</p><p class="text-[11px] text-slate-400">Dompet / Tabungan / Target / Darurat</p></div>
+              <button onclick="openExpenseModal()" class="rounded-xl bg-red-600 px-4 py-2.5 text-xs font-bold text-white">+ Catat</button>
+            </div>
+          </div>
+
+          <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5">
+            <div class="flex flex-col md:flex-row gap-3 mb-4">
+              <input type="text" value="${esc(expenseSearch)}" oninput="expenseSearch=this.value; renderExpenses(document.getElementById('mainContent'));" placeholder="Cari deskripsi atau kategori..." class="flex-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-xs" />
+              <select onchange="expenseCatFilter=this.value; render();" class="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-xs">
+                <option value="Semua">Semua Kategori</option>
+                ${EXPENSE_CATEGORIES.map((c) => `<option ${expenseCatFilter === c ? 'selected' : ''}>${c}</option>`).join('')}
+              </select>
+              <input type="date" value="${expenseDateFilter}" onchange="expenseDateFilter=this.value; render();" class="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-xs" />
+            </div>
+            ${filtered.length === 0 ? `<p class="text-xs text-slate-500 py-10 text-center">Belum ada transaksi pengeluaran.</p>` : `
+              <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs">
+                  <thead class="border-b border-slate-200 dark:border-slate-800 text-slate-500">
+                    <tr><th class="py-3 pr-3">Tanggal</th><th class="py-3 pr-3">Deskripsi</th><th class="py-3 pr-3">Sumber Dana</th><th class="py-3 pr-3">Kategori</th><th class="py-3 pr-3">Jenis</th><th class="py-3 pr-3 text-right">Nominal</th><th class="py-3 text-right">Aksi</th></tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                    ${filtered.map((e) => `
+                      <tr>
+                        <td class="py-3 pr-3 whitespace-nowrap">${esc(e.date)}</td>
+                        <td class="py-3 pr-3 font-semibold">${esc(e.description || e.category)} ${e.recurring ? '<span class="text-blue-500 text-[10px]">(Berulang)</span>' : ''}</td>
+                        <td class="py-3 pr-3">
+                          <span class="rounded-full px-2 py-0.5 text-[10px] font-bold ${e.sourceType && e.sourceType !== 'wallet' ? 'bg-amber-500/15 text-amber-600 dark:text-amber-400' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'}">${esc(e.sourceLabel || 'Dompet')}</span>
+                        </td>
+                        <td class="py-3 pr-3">${esc(e.category)}</td>
+                        <td class="py-3 pr-3"><span class="rounded-full px-2 py-0.5 text-[10px] font-bold ${e.needWant === 'Kebutuhan' ? 'bg-blue-500/10 text-blue-600' : 'bg-red-500/10 text-red-600'}">${esc(e.needWant)}</span></td>
+                        <td class="py-3 pr-3 text-right font-bold text-red-600 whitespace-nowrap">-${formatIDR(e.amount)}</td>
+                        <td class="py-3 text-right whitespace-nowrap">
+                          <button onclick="openExpenseModal('${e.id}')" class="p-1.5 text-slate-500">Edit</button>
+                          <button onclick="deleteExpense('${e.id}')" class="p-1.5 text-red-500">Hapus</button>
+                        </td>
+                      </tr>`).join('')}
+                  </tbody>
+                </table>
+              </div>`}
+          </div>
+        </div>`;
+    }
+
+    function onExpenseSourceChange() {
+      const val = document.getElementById('expSource').value;
+      const warn = document.getElementById('expDebtWarning');
+      if (warn) {
+        if (val.startsWith('wallet:')) warn.classList.add('hidden');
+        else warn.classList.remove('hidden');
+      }
+    }
+
+    function openExpenseModal(id = null) {
+      const item = id ? state.expenses.find((e) => e.id === id) : null;
+      const currentSource = item
+        ? `${item.sourceType || 'wallet'}:${item.sourceId || item.walletId || state.wallets[0]?.id}`
+        : `wallet:${state.wallets[0]?.id || ''}`;
+
+      const savingOptions = state.savings
+        .filter((s) => s.type !== 'Dana darurat')
+        .map((s) => `<option value="saving:${s.id}" ${currentSource === `saving:${s.id}` ? 'selected' : ''}>Tabungan: ${esc(s.name)} (${formatIDR(s.balance)})</option>`).join('');
+      const emgOptions = state.savings
+        .filter((s) => s.type === 'Dana darurat')
+        .map((s) => `<option value="emergency:${s.id}" ${currentSource === `emergency:${s.id}` ? 'selected' : ''}>Dana Darurat: ${esc(s.name)} (${formatIDR(s.balance)})</option>`).join('');
+      const goalOptions = state.goals
+        .map((g) => `<option value="goal:${g.id}" ${currentSource === `goal:${g.id}` ? 'selected' : ''}>Target: ${esc(g.name)} (${formatIDR(g.collected)})</option>`).join('');
+      const walletOptions = state.wallets
+        .map((w) => `<option value="wallet:${w.id}" ${currentSource === `wallet:${w.id}` ? 'selected' : ''}>Dompet: ${esc(w.name)}</option>`).join('');
+
+      openModal(item ? 'Edit Pengeluaran' : 'Catat Pengeluaran', `
+        <form onsubmit="saveExpense(event, '${id || ''}')" class="space-y-4 text-xs">
+          <div class="grid grid-cols-2 gap-3">
+            <div><label class="block font-semibold mb-1">Nominal (Rp)</label><input id="expAmt" type="number" required min="1" value="${item ? item.amount : ''}" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2" /></div>
+            <div><label class="block font-semibold mb-1">Tanggal</label><input id="expDate" type="date" required value="${item ? item.date : todayStr()}" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2" /></div>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div><label class="block font-semibold mb-1">Kategori</label><select id="expCat" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2">${EXPENSE_CATEGORIES.map((c) => `<option ${item?.category === c ? 'selected' : ''}>${c}</option>`).join('')}</select></div>
+            <div><label class="block font-semibold mb-1">Penanda Jenis</label><select id="expType" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2"><option value="Kebutuhan" ${item?.needWant === 'Kebutuhan' ? 'selected' : ''}>Kebutuhan</option><option value="Keinginan" ${item?.needWant === 'Keinginan' ? 'selected' : ''}>Keinginan</option></select></div>
+          </div>
+          <div>
+            <label class="block font-semibold mb-1">Sumber Dana / Metode Pembayaran</label>
+            <select id="expSource" onchange="onExpenseSourceChange()" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2">
+              <optgroup label="Dompet Biasa">${walletOptions}</optgroup>
+              ${savingOptions ? `<optgroup label="Tabungan (Jadi Utang 1 Minggu)">${savingOptions}</optgroup>` : ''}
+              ${goalOptions ? `<optgroup label="Target Finansial (Jadi Utang 1 Minggu)">${goalOptions}</optgroup>` : ''}
+              ${emgOptions ? `<optgroup label="Dana Darurat (Jadi Utang 1 Minggu)">${emgOptions}</optgroup>` : ''}
+            </select>
+            <div id="expDebtWarning" class="${currentSource.startsWith('wallet:') ? 'hidden' : ''} mt-2 rounded-xl border border-amber-500/30 bg-amber-500/10 p-2.5 text-[11px] text-amber-800 dark:text-amber-300 font-medium">
+              <strong>Perhatian:</strong> Memotong dari Tabungan, Target Finansial, atau Dana Darurat akan otomatis tercatat sebagai <strong>Utang Wajib Ganti</strong> di tab Utang & Kewajiban dengan jatuh tempo <strong>minimal 1 minggu (7 hari)</strong>.
+            </div>
+          </div>
+          <div><label class="block font-semibold mb-1">Deskripsi</label><input id="expDesc" type="text" value="${item ? esc(item.description || '') : ''}" placeholder="Contoh: Makan siang / Keperluan mendadak" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2" /></div>
+          <label class="flex items-center gap-2"><input id="expRec" type="checkbox" ${item?.recurring ? 'checked' : ''} /> <span>Pengeluaran berulang</span></label>
+          <div class="flex justify-end gap-2"><button type="button" onclick="closeModal()" class="rounded-xl border border-slate-200 dark:border-slate-700 px-4 py-2 font-semibold">Batal</button><button type="submit" class="rounded-xl bg-red-600 px-5 py-2 font-bold text-white">Simpan</button></div>
+        </form>`);
+    }
+
+    function saveExpense(e, id) {
+      e.preventDefault();
+      const amount = Number(document.getElementById('expAmt').value);
+      const date = document.getElementById('expDate').value;
+      const category = document.getElementById('expCat').value;
+      const needWant = document.getElementById('expType').value;
+      const description = document.getElementById('expDesc').value.trim();
+      const recurring = document.getElementById('expRec').checked;
+      const [sourceType, sourceId] = document.getElementById('expSource').value.split(':');
+
+      let sourceLabel = 'Dompet';
+      let walletId = sourceType === 'wallet' ? sourceId : (state.wallets[0]?.id || '');
+
+      // For new expense drawn from saving / goal / emergency fund
+      if (!id && sourceType !== 'wallet') {
+        if (sourceType === 'saving' || sourceType === 'emergency') {
+          const sav = state.savings.find((x) => x.id === sourceId);
+          if (!sav) return showToast('Sumber dana tidak ditemukan', 'error');
+          if (amount > sav.balance) return showToast(`Saldo ${sav.name} tidak cukup (${formatIDR(sav.balance)})`, 'error');
+          sav.balance -= amount;
+          sav.history = [{ date, mode: 'withdraw', amount, note: `Pengeluaran: ${description || category}` }, ...(sav.history || [])];
+          sourceLabel = sourceType === 'emergency' ? `Dana Darurat: ${sav.name}` : `Tabungan: ${sav.name}`;
+        } else if (sourceType === 'goal') {
+          const goal = state.goals.find((x) => x.id === sourceId);
+          if (!goal) return showToast('Target finansial tidak ditemukan', 'error');
+          if (amount > goal.collected) return showToast(`Saldo ${goal.name} tidak cukup (${formatIDR(goal.collected)})`, 'error');
+          goal.collected -= amount;
+          goal.history = [{ date, mode: 'withdraw', amount, note: `Pengeluaran: ${description || category}` }, ...(goal.history || [])];
+          sourceLabel = `Target: ${goal.name}`;
+        }
+
+        // Create automatic replacement debt (due 7 days / 1 week from expense date)
+        const dueDate = addDays(date, 7);
+        state.debts.unshift({
+          id: `debt-rep-${Date.now()}`,
+          name: `Ganti ${sourceLabel}: ${description || category}`,
+          total: amount,
+          remaining: amount,
+          monthlyInstallment: amount,
+          interestRate: 0,
+          dueDate,
+          isReplacementDebt: true,
+          sourceType,
+          sourceId,
+          sourceName: sourceLabel,
+        });
+      } else if (sourceType === 'wallet') {
+        const w = state.wallets.find((x) => x.id === sourceId);
+        sourceLabel = w ? w.name : 'Dompet';
+      } else {
+        const existing = state.expenses.find((x) => x.id === id);
+        if (existing) sourceLabel = existing.sourceLabel || sourceType;
+      }
+
+      const obj = {
+        id: id || `exp-${Date.now()}`,
+        amount,
+        date,
+        category,
+        needWant,
+        walletId,
+        sourceType,
+        sourceId,
+        sourceLabel,
+        description,
+        recurring,
+      };
+      if (id) state.expenses = state.expenses.map((x) => x.id === id ? obj : x);
+      else state.expenses.unshift(obj);
+
+      saveState();
+      closeModal();
+      showToast(!id && sourceType !== 'wallet'
+        ? `Pengeluaran dicatat & Utang wajib ganti dibuat (jatuh tempo ${addDays(date, 7)})`
+        : 'Pengeluaran disimpan');
+      render();
+    }
+
+    function deleteExpense(id) {
+      openConfirm('Hapus Pengeluaran?', 'Data pengeluaran ini akan dihapus permanen.', () => {
+        state.expenses = state.expenses.filter((e) => e.id !== id);
+        saveState(); showToast('Pengeluaran dihapus'); render();
+      });
+    }
+
+    // --- 4. BUDGETS ---
+    function renderBudgets(el, m) {
+      const budgetItems = state.budgets.map((b) => {
+        const used = m.monthExpenses.filter((e) => e.category === b.category).reduce((s, e) => s + Number(e.amount || 0), 0);
+        const pct = b.limit > 0 ? (used / b.limit) * 100 : 0;
+        return { ...b, used, pct, rem: b.limit - used };
+      });
+      const top = [...budgetItems].sort((a, b) => b.used - a.used)[0];
+
+      el.innerHTML = `
+        <div class="space-y-6">
+          <form onsubmit="saveBudget(event)" class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 flex flex-col sm:flex-row gap-3 items-end text-xs">
+            <div class="flex-1 w-full"><label class="block font-semibold mb-1">Kategori</label><select id="budCat" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2">${EXPENSE_CATEGORIES.map((c) => `<option>${c}</option>`).join('')}</select></div>
+            <div class="flex-1 w-full"><label class="block font-semibold mb-1">Batas Anggaran / Bulan (Rp)</label><input id="budLimit" type="number" required min="1" placeholder="1000000" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2" /></div>
+            <button type="submit" class="w-full sm:w-auto rounded-xl bg-navy dark:bg-emerald-600 px-5 py-2 font-bold text-white">Simpan Batas</button>
+          </form>
+
+          ${top && top.used > 0 ? `
+            <div class="rounded-2xl border border-blue-500/20 bg-blue-500/5 p-4 text-xs">
+              <p class="font-bold">Rekomendasi Penghematan Otomatis</p>
+              <p class="mt-0.5 text-slate-600 dark:text-slate-300">Pengeluaran terbesar bulan ini ada di kategori <strong>${esc(top.category)}</strong> (${formatIDR(top.used)}). Menghemat 10% (${formatIDR(top.used * 0.1)}) dapat langsung dialihkan ke tabungan Anda.</p>
+            </div>` : ''}
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            ${budgetItems.map((b) => {
+              const barColor = b.pct > 100 || b.pct >= 90 ? 'bg-red-500' : b.pct >= 70 ? 'bg-amber-500' : 'bg-emerald-500';
+              const badge = b.pct > 100 ? 'Melebihi Batas (>100%)' : b.pct >= 90 ? 'Peringatan 90%+' : b.pct >= 70 ? 'Waspada 70%+' : 'Aman';
+              return `
+                <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5">
+                  <div class="flex justify-between items-start gap-2">
+                    <div><h4 class="text-sm font-bold">${esc(b.category)}</h4><p class="text-xs text-slate-500">Terpakai ${formatIDR(b.used)} / ${formatIDR(b.limit)}</p></div>
+                    <span class="text-[11px] font-bold ${b.pct >= 90 ? 'text-red-500' : b.pct >= 70 ? 'text-amber-500' : 'text-emerald-600'}">${badge}</span>
+                  </div>
+                  <div class="mt-3 h-2.5 w-full rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden"><div class="h-full ${barColor}" style="width:${Math.min(100, b.pct)}%"></div></div>
+                  <div class="mt-2 flex justify-between text-xs"><span>${b.pct.toFixed(0)}% terpakai</span><span class="${b.rem < 0 ? 'text-red-600 font-bold' : 'text-slate-500'}">Sisa: ${formatIDR(b.rem)}</span></div>
+                </div>`;
+            }).join('')}
+          </div>
+        </div>`;
+    }
+
+    function saveBudget(e) {
+      e.preventDefault();
+      const cat = document.getElementById('budCat').value;
+      const limit = Number(document.getElementById('budLimit').value);
+      const exists = state.budgets.some((b) => b.category === cat);
+      if (exists) state.budgets = state.budgets.map((b) => b.category === cat ? { ...b, limit } : b);
+      else state.budgets.push({ category: cat, limit });
+      saveState(); showToast(`Anggaran ${cat} diperbarui`); render();
+    }
+
+    // --- 5. KEBUTUHAN DASAR (TAB BARU) ---
+    function renderBasicNeeds(el) {
+      const budget = Number(state.basicNeedsBudget || 0);
+      const totalSelected = state.basicNeeds
+        .filter((i) => i.selected)
+        .reduce((s, i) => s + Number(i.price || 0), 0);
+      const pct = budget > 0 ? (totalSelected / budget) * 100 : 0;
+      const over = budget > 0 && totalSelected > budget;
+
+      el.innerHTML = `
+        <div class="space-y-6">
+          <!-- Budget & Progress -->
+          <div class="rounded-2xl border ${over ? 'border-red-500 bg-red-500/5' : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900'} p-5 space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h3 class="text-sm font-bold flex items-center gap-2">
+                  <i data-lucide="shopping-bag" class="w-4 h-4 ${over ? 'text-red-600' : 'text-emerald-600'}"></i>
+                  Anggaran Kebutuhan Dasar
+                </h3>
+                <p class="text-xs text-slate-500 mt-0.5">Pilih kebutuhan dasar yang akan dibeli agar tidak melebihi anggaran yang ditentukan.</p>
+              </div>
+              <div class="flex items-center gap-2 text-xs">
+                <span class="font-semibold">Batas Anggaran:</span>
+                <input type="number" min="0" value="${budget}" onchange="state.basicNeedsBudget=Number(this.value)||0; saveState(); render();" class="w-36 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-1.5 font-bold" />
+              </div>
+            </div>
+
+            <div>
+              <div class="flex justify-between text-xs mb-1.5">
+                <span>Total Terpilih: <strong class="${over ? 'text-red-600' : 'text-emerald-600'}">${formatIDR(totalSelected)}</strong> (${state.basicNeeds.filter((i) => i.selected).length} item)</span>
+                <span>Anggaran: <strong>${formatIDR(budget)}</strong></span>
+              </div>
+              <div class="h-3.5 w-full rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+                <div class="h-full transition-all ${over ? 'bg-red-500' : pct >= 85 ? 'bg-amber-500' : 'bg-emerald-500'}" style="width:${Math.min(100, pct)}%"></div>
+              </div>
+              ${over ? `
+                <p class="mt-2 text-xs font-bold text-red-600 flex items-center gap-1.5">
+                  <i data-lucide="alert-triangle" class="w-4 h-4"></i>
+                  Peringatan! Total kebutuhan dasar terpilih melebihi anggaran sebesar ${formatIDR(totalSelected - budget)}.
+                </p>
+              ` : `
+                <p class="mt-2 text-xs text-slate-500">Sisa anggaran kebutuhan dasar: <strong class="text-emerald-600">${formatIDR(Math.max(0, budget - totalSelected))}</strong></p>
+              `}
+            </div>
+          </div>
+
+          <!-- Add Item Form -->
+          <form onsubmit="addBasicNeed(event)" class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 grid grid-cols-1 sm:grid-cols-4 gap-3 items-end text-xs">
+            <div class="sm:col-span-2"><label class="block font-semibold mb-1">Nama Kebutuhan Dasar</label><input id="bnName" required placeholder="Contoh: Beras 10kg, Listrik, Air" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2" /></div>
+            <div><label class="block font-semibold mb-1">Estimasi Harga (Rp)</label><input id="bnPrice" type="number" required min="1" placeholder="100000" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2" /></div>
+            <button type="submit" class="rounded-xl bg-navy dark:bg-emerald-600 px-4 py-2 font-bold text-white">+ Tambah Item</button>
+          </form>
+
+          <!-- Checklist -->
+          <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5">
+            <h4 class="text-sm font-bold mb-3">Daftar Pilihan Kebutuhan Dasar</h4>
+            ${state.basicNeeds.length === 0 ? `<p class="text-xs text-slate-500 py-8 text-center">Belum ada item kebutuhan dasar.</p>` : `
+              <div class="divide-y divide-slate-100 dark:divide-slate-800">
+                ${state.basicNeeds.map((item) => `
+                  <div class="flex items-center justify-between gap-3 py-3 text-xs">
+                    <label class="flex items-center gap-3 cursor-pointer flex-1 min-w-0">
+                      <input type="checkbox" ${item.selected ? 'checked' : ''} onchange="toggleBasicNeed('${item.id}')" class="w-4 h-4 rounded accent-emerald-600 shrink-0" />
+                      <div class="min-w-0">
+                        <p class="font-semibold truncate ${item.selected ? 'text-slate-900 dark:text-white' : 'text-slate-500'}">${esc(item.name)}</p>
+                        <p class="text-[11px] text-slate-400">${esc(item.category || 'Kebutuhan Dasar')}</p>
+                      </div>
+                    </label>
+                    <div class="flex items-center gap-3 shrink-0">
+                      <span class="font-bold ${item.selected ? 'text-emerald-600' : 'text-slate-400'}">${formatIDR(item.price)}</span>
+                      <button onclick="deleteBasicNeed('${item.id}')" class="text-red-500 hover:underline font-semibold">Hapus</button>
+                    </div>
+                  </div>
+                `).join('')}
+              </div>`}
+          </div>
+        </div>`;
+    }
+
+    function addBasicNeed(e) {
+      e.preventDefault();
+      state.basicNeeds.push({
+        id: `bn-${Date.now()}`,
+        name: document.getElementById('bnName').value.trim(),
+        category: 'Kebutuhan Dasar',
+        price: Number(document.getElementById('bnPrice').value),
+        selected: true,
+      });
+      saveState(); showToast('Item kebutuhan dasar ditambahkan'); render();
+    }
+
+    function toggleBasicNeed(id) {
+      state.basicNeeds = state.basicNeeds.map((i) => i.id === id ? { ...i, selected: !i.selected } : i);
+      saveState(); render();
+    }
+
+    function deleteBasicNeed(id) {
+      state.basicNeeds = state.basicNeeds.filter((i) => i.id !== id);
+      saveState(); showToast('Item dihapus'); render();
+    }
+
+    // --- 6. TABUNGAN & TARGET FINANSIAL (DIGABUNG) ---
+    function renderSavingsAndGoals(el, m) {
+      const activeGoals = state.goals.filter((g) => g.collected < g.target).sort((a, b) => a.priority - b.priority);
+      const needEmg = m.totalEmergencyFund < state.emergencyConfig.monthlyEssential * 3;
+      let pool = goalSimAmount;
+      const emgShare = needEmg ? Math.round(pool * 0.3) : 0;
+      pool -= emgShare;
+      const totalWeight = activeGoals.reduce((s, g) => s + (5 - g.priority), 0);
+      const simItems = activeGoals.map((g) => ({
+        name: g.name,
+        allocated: totalWeight > 0 ? Math.min(g.target - g.collected, Math.round((pool * (5 - g.priority)) / totalWeight)) : 0,
+      }));
+      if (emgShare > 0 && activeGoals.length > 0) simItems.unshift({ name: 'Prioritas Dana Darurat (30%)', allocated: emgShare });
+
+      el.innerHTML = `
+        <div class="space-y-8">
+          <!-- Header Actions -->
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 class="text-sm font-bold">Tabungan & Target Finansial</h3>
+              <p class="text-xs text-slate-500">Setor atau kurangi dana langsung dari setiap kantong tabungan maupun target finansial.</p>
+            </div>
+            <div class="flex gap-2">
+              <button onclick="openSavingModal()" class="rounded-xl bg-emerald-600 px-4 py-2 text-xs font-bold text-white">+ Tabungan Baru</button>
+              <button onclick="openGoalModal()" class="rounded-xl bg-navy dark:bg-blue-600 px-4 py-2 text-xs font-bold text-white">+ Target Baru</button>
+            </div>
+          </div>
+
+          <!-- Simulasi Pembagian Dana -->
+          <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+              <div>
+                <h4 class="text-sm font-bold">Simulasi Pembagian Dana Otomatis</h4>
+                <p class="text-[11px] text-slate-500">Berdasarkan nominal uang yang ingin Anda bagi dan urutan prioritas target.</p>
+              </div>
+              <div class="flex items-center gap-2 text-xs">
+                <span>Uang Dibagi:</span>
+                <input type="number" value="${goalSimAmount}" onchange="goalSimAmount=Number(this.value)||0; render();" class="w-36 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-1.5 font-bold" />
+              </div>
+            </div>
+            ${simItems.length === 0 ? `<p class="text-xs text-slate-500">Tambahkan target finansial untuk melihat simulasi pembagian dana.</p>` : `
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                ${simItems.map((si) => `<div class="rounded-xl bg-slate-50 dark:bg-slate-800/60 p-3 text-xs"><p class="font-semibold truncate">${esc(si.name)}</p><p class="text-sm font-bold text-emerald-600 mt-1">${formatIDR(si.allocated)}</p></div>`).join('')}
+              </div>`}
+          </div>
+
+          <!-- Kantong Tabungan -->
+          <div class="space-y-3">
+            <h4 class="text-sm font-bold flex items-center gap-2"><i data-lucide="piggy-bank" class="w-4 h-4 text-emerald-500"></i> Kantong Tabungan</h4>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              ${state.savings.map((s) => {
+                const pct = s.target > 0 ? Math.min(100, (s.balance / s.target) * 100) : 0;
+                const rem = Math.max(0, s.target - s.balance);
+                const days = Math.max(1, Math.ceil((new Date(s.deadline) - new Date()) / 86400000));
+                return `
+                  <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-3">
+                    <div class="flex justify-between items-start">
+                      <div><span class="text-[10px] font-bold uppercase text-blue-600 dark:text-blue-400">${esc(s.type)}</span><h4 class="text-sm font-bold">${esc(s.name)}</h4></div>
+                      <button onclick="deleteSaving('${s.id}')" class="text-xs text-red-500">Hapus</button>
+                    </div>
+                    <div>
+                      <div class="flex justify-between text-xs mb-1"><span class="font-bold text-emerald-600">${formatIDR(s.balance)}</span><span class="text-slate-500">Target ${formatIDR(s.target)}</span></div>
+                      <div class="h-2.5 w-full rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden"><div class="h-full bg-emerald-500" style="width:${pct}%"></div></div>
+                      <div class="flex justify-between text-[11px] text-slate-500 mt-1"><span>${pct.toFixed(1)}% tercapai</span><span>Target: ${esc(s.deadline)}</span></div>
+                    </div>
+                    ${rem > 0 ? `
+                      <div class="rounded-xl bg-slate-50 dark:bg-slate-800/60 p-3 grid grid-cols-3 gap-2 text-center text-[11px]">
+                        <div><p class="text-slate-500">Per Hari</p><p class="font-bold">${formatCompact(rem / days)}</p></div>
+                        <div><p class="text-slate-500">Per Minggu</p><p class="font-bold">${formatCompact((rem / days) * 7)}</p></div>
+                        <div><p class="text-slate-500">Per Bulan</p><p class="font-bold">${formatCompact((rem / days) * 30)}</p></div>
+                      </div>` : ''}
+                    <div class="flex gap-2">
+                      <button onclick="openSavingTxModal('${s.id}','deposit')" class="flex-1 rounded-xl bg-navy dark:bg-emerald-600 py-2 text-xs font-bold text-white">+ Setor</button>
+                      <button onclick="openSavingTxModal('${s.id}','withdraw')" class="flex-1 rounded-xl border border-slate-200 dark:border-slate-700 py-2 text-xs font-semibold">- Kurangi</button>
+                    </div>
+                  </div>`;
+              }).join('')}
+            </div>
+          </div>
+
+          <!-- Target Finansial -->
+          <div class="space-y-3">
+            <h4 class="text-sm font-bold flex items-center gap-2"><i data-lucide="target" class="w-4 h-4 text-blue-500"></i> Target Finansial</h4>
+            ${state.goals.length === 0 ? `<p class="text-xs text-slate-500 py-6 text-center rounded-2xl border border-dashed border-slate-300 dark:border-slate-700">Belum ada target finansial. Klik <strong>+ Target Baru</strong> untuk menambahkan.</p>` : `
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                ${state.goals.map((g) => {
+                  const p = PRIORITY_LABELS[g.priority] || PRIORITY_LABELS[3];
+                  const pct = g.target > 0 ? Math.min(100, (g.collected / g.target) * 100) : 0;
+                  return `
+                    <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-3">
+                      <div class="flex justify-between items-start">
+                        <div><span class="rounded-full border px-2 py-0.5 text-[10px] font-bold ${p.cls}">Prioritas ${g.priority}: ${p.label}</span><h4 class="text-sm font-bold mt-1.5">${esc(g.name)}</h4></div>
+                        <button onclick="deleteGoal('${g.id}')" class="text-xs text-red-500">Hapus</button>
+                      </div>
+                      <div class="flex justify-between text-xs"><span class="font-bold text-emerald-600">${formatIDR(g.collected)}</span><span class="text-slate-500">${formatIDR(g.target)}</span></div>
+                      <div class="h-2.5 w-full rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden"><div class="h-full bg-navy dark:bg-emerald-500" style="width:${pct}%"></div></div>
+                      <div class="flex justify-between text-[11px] text-slate-500"><span>${pct.toFixed(0)}% tercapai</span><span>Deadline: ${esc(g.deadline)}</span></div>
+                      <div class="flex gap-2">
+                        <button onclick="openGoalTxModal('${g.id}','deposit')" class="flex-1 rounded-xl bg-navy dark:bg-emerald-600 py-2 text-xs font-bold text-white">+ Setor</button>
+                        <button onclick="openGoalTxModal('${g.id}','withdraw')" class="flex-1 rounded-xl border border-slate-200 dark:border-slate-700 py-2 text-xs font-semibold">- Kurangi</button>
+                      </div>
+                    </div>`;
+                }).join('')}
+              </div>`}
+          </div>
+        </div>`;
+    }
+
+    function openSavingModal() {
+      openModal('Buat Kantong Tabungan', `
+        <form onsubmit="saveSaving(event)" class="space-y-4 text-xs">
+          <div><label class="block font-semibold mb-1">Nama Tabungan</label><input id="savName" required class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2" /></div>
+          <div><label class="block font-semibold mb-1">Jenis Tabungan</label><select id="savType" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2">${SAVING_TYPES.map((t) => `<option>${t}</option>`).join('')}</select></div>
+          <div class="grid grid-cols-2 gap-3">
+            <div><label class="block font-semibold mb-1">Target Nominal (Rp)</label><input id="savTarget" type="number" required min="1" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2" /></div>
+            <div><label class="block font-semibold mb-1">Saldo Awal (Rp)</label><input id="savBal" type="number" min="0" value="0" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2" /></div>
+          </div>
+          <div><label class="block font-semibold mb-1">Target Waktu</label><input id="savDeadline" type="date" required value="${todayStr()}" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2" /></div>
+          <div class="flex justify-end gap-2"><button type="button" onclick="closeModal()" class="rounded-xl border px-4 py-2 font-semibold">Batal</button><button type="submit" class="rounded-xl bg-emerald-600 px-5 py-2 font-bold text-white">Simpan</button></div>
+        </form>`);
+    }
+
+    function saveSaving(e) {
+      e.preventDefault();
+      state.savings.push({
+        id: `sav-${Date.now()}`,
+        name: document.getElementById('savName').value.trim(),
+        type: document.getElementById('savType').value,
+        target: Number(document.getElementById('savTarget').value),
+        balance: Number(document.getElementById('savBal').value) || 0,
+        deadline: document.getElementById('savDeadline').value,
+        history: [],
+      });
+      saveState(); closeModal(); showToast('Tabungan dibuat'); render();
+    }
+
+    function openSavingTxModal(id, mode) {
+      const s = state.savings.find((x) => x.id === id);
+      if (!s) return;
+      openModal(`${mode === 'deposit' ? 'Setor ke' : 'Kurangi dari'} ${s.name}`, `
+        <form onsubmit="submitSavingTx(event,'${id}','${mode}')" class="space-y-4 text-xs">
+          <div><label class="block font-semibold mb-1">Nominal (Rp)</label><input id="savTxAmt" type="number" required min="1" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2" /></div>
+          <div><label class="block font-semibold mb-1">Catatan (Opsional)</label><input id="savTxNote" type="text" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2" /></div>
+          <div class="flex justify-end gap-2"><button type="button" onclick="closeModal()" class="rounded-xl border px-4 py-2 font-semibold">Batal</button><button type="submit" class="rounded-xl bg-navy dark:bg-emerald-600 px-5 py-2 font-bold text-white">Konfirmasi</button></div>
+        </form>`);
+    }
+
+    function submitSavingTx(e, id, mode) {
+      e.preventDefault();
+      const amt = Number(document.getElementById('savTxAmt').value);
+      const note = document.getElementById('savTxNote').value.trim();
+      const s = state.savings.find((x) => x.id === id);
+      if (!s) return;
+      if (mode === 'withdraw' && amt > s.balance) return showToast('Saldo tabungan tidak cukup', 'error');
+      s.balance = mode === 'deposit' ? s.balance + amt : s.balance - amt;
+      s.history = [{ date: todayStr(), mode, amount: amt, note }, ...(s.history || [])];
+      saveState(); closeModal(); showToast(mode === 'deposit' ? 'Setoran berhasil' : 'Penarikan berhasil'); render();
+    }
+
+    function deleteSaving(id) {
+      openConfirm('Hapus Tabungan?', 'Kantong tabungan ini akan dihapus.', () => {
+        state.savings = state.savings.filter((s) => s.id !== id);
+        saveState(); showToast('Tabungan dihapus'); render();
+      });
+    }
+
+    function openGoalModal() {
+      openModal('Tambah Tujuan Finansial', `
+        <form onsubmit="saveGoal(event)" class="space-y-4 text-xs">
+          <div><label class="block font-semibold mb-1">Nama Tujuan</label><input id="gName" required class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2" /></div>
+          <div class="grid grid-cols-2 gap-3">
+            <div><label class="block font-semibold mb-1">Target (Rp)</label><input id="gTarget" type="number" required min="1" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2" /></div>
+            <div><label class="block font-semibold mb-1">Terkumpul (Rp)</label><input id="gCol" type="number" min="0" value="0" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2" /></div>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div><label class="block font-semibold mb-1">Prioritas</label><select id="gPrio" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2"><option value="1">1. Sangat penting</option><option value="2">2. Penting</option><option value="3">3. Menengah</option><option value="4">4. Keinginan</option></select></div>
+            <div><label class="block font-semibold mb-1">Deadline</label><input id="gDate" type="date" required value="${todayStr()}" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2" /></div>
+          </div>
+          <div class="flex justify-end gap-2"><button type="button" onclick="closeModal()" class="rounded-xl border px-4 py-2 font-semibold">Batal</button><button type="submit" class="rounded-xl bg-navy dark:bg-emerald-600 px-5 py-2 font-bold text-white">Simpan</button></div>
+        </form>`);
+    }
+
+    function saveGoal(e) {
+      e.preventDefault();
+      state.goals.push({
+        id: `goal-${Date.now()}`,
+        name: document.getElementById('gName').value.trim(),
+        target: Number(document.getElementById('gTarget').value),
+        collected: Number(document.getElementById('gCol').value) || 0,
+        priority: Number(document.getElementById('gPrio').value),
+        deadline: document.getElementById('gDate').value,
+        history: [],
+      });
+      saveState(); closeModal(); showToast('Tujuan finansial disimpan'); render();
+    }
+
+    function openGoalTxModal(id, mode) {
+      const g = state.goals.find((x) => x.id === id);
+      if (!g) return;
+      openModal(`${mode === 'deposit' ? 'Setor ke' : 'Kurangi dari'} ${g.name}`, `
+        <form onsubmit="submitGoalTx(event,'${id}','${mode}')" class="space-y-4 text-xs">
+          <div><label class="block font-semibold mb-1">Nominal (Rp)</label><input id="goalTxAmt" type="number" required min="1" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2" /></div>
+          <div><label class="block font-semibold mb-1">Catatan (Opsional)</label><input id="goalTxNote" type="text" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2" /></div>
+          <div class="flex justify-end gap-2"><button type="button" onclick="closeModal()" class="rounded-xl border px-4 py-2 font-semibold">Batal</button><button type="submit" class="rounded-xl bg-navy dark:bg-emerald-600 px-5 py-2 font-bold text-white">Konfirmasi</button></div>
+        </form>`);
+    }
+
+    function submitGoalTx(e, id, mode) {
+      e.preventDefault();
+      const amt = Number(document.getElementById('goalTxAmt').value);
+      const note = document.getElementById('goalTxNote').value.trim();
+      const g = state.goals.find((x) => x.id === id);
+      if (!g) return;
+      if (mode === 'withdraw' && amt > g.collected) return showToast('Saldo target tidak cukup', 'error');
+      g.collected = mode === 'deposit' ? g.collected + amt : g.collected - amt;
+      g.history = [{ date: todayStr(), mode, amount: amt, note }, ...(g.history || [])];
+      saveState(); closeModal(); showToast(mode === 'deposit' ? 'Setoran ke target berhasil' : 'Saldo target dikurangi'); render();
+    }
+
+    function deleteGoal(id) {
+      openConfirm('Hapus Tujuan?', 'Tujuan ini akan dihapus.', () => {
+        state.goals = state.goals.filter((g) => g.id !== id);
+        saveState(); showToast('Tujuan dihapus'); render();
+      });
+    }
+
+    // --- 7. EMERGENCY FUND (Dapat langsung menambah uang & riwayat) ---
+    function renderEmergency(el, m) {
+      const target = state.emergencyConfig.monthlyEssential * state.emergencyConfig.targetMonths;
+      const pct = target > 0 ? Math.min(100, (m.totalEmergencyFund / target) * 100) : 0;
+      const emgPockets = state.savings.filter((s) => s.type === 'Dana darurat');
+      const allHistory = emgPockets.flatMap((p) => (p.history || []).map((h) => ({ ...h, pocket: p.name }))).slice(0, 15);
+
+      el.innerHTML = `
+        <div class="space-y-6">
+          <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 space-y-5">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h3 class="text-sm font-bold">Dana Darurat</h3>
+                <p class="text-xs text-slate-500">Terpisah dari saldo belanja harian. Anda dapat menambah dana langsung di sini.</p>
+              </div>
+              <button onclick="openEmergencyDepositModal()" class="rounded-xl bg-emerald-600 px-4 py-2.5 text-xs font-bold text-white shadow-sm">+ Tambah Dana Darurat</button>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+              <div><label class="block font-semibold mb-1">Pengeluaran Wajib Bulanan (Rp)</label><input type="number" value="${state.emergencyConfig.monthlyEssential}" onchange="state.emergencyConfig.monthlyEssential=Number(this.value)||0; saveState(); render();" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 font-bold" /></div>
+              <div><label class="block font-semibold mb-1">Target Durasi</label><div class="flex gap-2">${[3,6,12].map((mo) => `<button onclick="state.emergencyConfig.targetMonths=${mo}; saveState(); render();" class="flex-1 rounded-xl py-2 font-bold ${state.emergencyConfig.targetMonths === mo ? 'bg-navy dark:bg-emerald-600 text-white' : 'bg-slate-100 dark:bg-slate-800'}">${mo} Bulan</button>`).join('')}</div></div>
+            </div>
+            <div class="rounded-xl bg-slate-50 dark:bg-slate-800/60 p-5">
+              <div class="flex justify-between text-xs mb-2"><span>Terkumpul: <strong class="text-emerald-600">${formatIDR(m.totalEmergencyFund)}</strong></span><span>Target (${state.emergencyConfig.targetMonths} bln): <strong>${formatIDR(target)}</strong></span></div>
+              <div class="h-3.5 w-full rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden"><div class="h-full bg-emerald-500" style="width:${pct}%"></div></div>
+              <p class="mt-2 text-xs text-slate-500">Progres <strong>${pct.toFixed(1)}%</strong> • Kurang ${formatIDR(Math.max(0, target - m.totalEmergencyFund))}</p>
+            </div>
+          </div>
+
+          <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5">
+            <h4 class="text-sm font-bold mb-3">Riwayat Dana Darurat</h4>
+            ${allHistory.length === 0 ? `<p class="text-xs text-slate-500 py-6 text-center">Belum ada riwayat penambahan atau penarikan dana darurat.</p>` : `
+              <div class="divide-y divide-slate-100 dark:divide-slate-800">
+                ${allHistory.map((h) => `
+                  <div class="flex justify-between items-center py-2.5 text-xs">
+                    <div><p class="font-semibold">${esc(h.pocket)} ${h.note ? `• ${esc(h.note)}` : ''}</p><p class="text-[11px] text-slate-500">${esc(h.date)}</p></div>
+                    <span class="font-bold ${h.mode === 'deposit' ? 'text-emerald-600' : 'text-red-600'}">${h.mode === 'deposit' ? '+' : '-'}${formatIDR(h.amount)}</span>
+                  </div>
+                `).join('')}
+              </div>`}
+          </div>
+        </div>`;
+    }
+
+    function openEmergencyDepositModal() {
+      openModal('Tambah Dana Darurat', `
+        <form onsubmit="submitEmergencyDeposit(event)" class="space-y-4 text-xs">
+          <div><label class="block font-semibold mb-1">Nominal Penambahan (Rp)</label><input id="emgAmt" type="number" required min="1" placeholder="500000" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2" /></div>
+          <div><label class="block font-semibold mb-1">Tanggal</label><input id="emgDate" type="date" required value="${todayStr()}" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2" /></div>
+          <div><label class="block font-semibold mb-1">Catatan (Opsional)</label><input id="emgNote" type="text" placeholder="Contoh: Sisihan gaji bulan ini" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2" /></div>
+          <div class="flex justify-end gap-2"><button type="button" onclick="closeModal()" class="rounded-xl border px-4 py-2 font-semibold">Batal</button><button type="submit" class="rounded-xl bg-emerald-600 px-5 py-2 font-bold text-white">Simpan</button></div>
+        </form>`);
+    }
+
+    function submitEmergencyDeposit(e) {
+      e.preventDefault();
+      const amount = Number(document.getElementById('emgAmt').value);
+      const date = document.getElementById('emgDate').value;
+      const note = document.getElementById('emgNote').value.trim();
+      let pocket = state.savings.find((s) => s.type === 'Dana darurat');
+      if (!pocket) {
+        pocket = {
+          id: `sav-emg-${Date.now()}`,
+          name: 'Dana Darurat Utama',
+          type: 'Dana darurat',
+          target: state.emergencyConfig.monthlyEssential * state.emergencyConfig.targetMonths,
+          balance: 0,
+          deadline: addDays(date, 365),
+          history: [],
+        };
+        state.savings.push(pocket);
+      }
+      pocket.balance += amount;
+      pocket.history = [{ date, mode: 'deposit', amount, note }, ...(pocket.history || [])];
+      saveState(); closeModal(); showToast(`Dana darurat ditambah ${formatIDR(amount)}`); render();
+    }
+
+    // --- 8. DEBTS ---
+    function renderDebts(el) {
+      const remTotal = state.debts.reduce((s, d) => s + Number(d.remaining || 0), 0);
+      el.innerHTML = `
+        <div class="space-y-6">
+          <div class="flex items-center justify-between">
+            <div><h3 class="text-sm font-bold">Utang & Kewajiban</h3><p class="text-xs text-slate-500">Total sisa kewajiban: ${formatIDR(remTotal)}</p></div>
+            <button onclick="openDebtModal()" class="rounded-xl bg-red-600 px-4 py-2 text-xs font-bold text-white">+ Catat Utang</button>
+          </div>
+          ${state.debts.length === 0 ? `<p class="text-xs text-slate-500 py-10 text-center">Tidak ada utang tercatat.</p>` : `
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              ${state.debts.slice().sort((a, b) => (b.interestRate || 0) - (a.interestRate || 0)).map((d) => {
+                const mo = d.monthlyInstallment > 0 ? Math.ceil(d.remaining / d.monthlyInstallment) : 0;
+                return `
+                  <div class="rounded-2xl border ${d.isReplacementDebt && d.remaining > 0 ? 'border-amber-500/40 bg-amber-500/5' : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900'} p-5 space-y-2.5 text-xs">
+                    <div class="flex justify-between gap-2">
+                      <div>
+                        ${d.isReplacementDebt ? `<span class="inline-block mb-1 rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold text-amber-700 dark:text-amber-300">Wajib Ganti (Min. 1 Minggu)</span>` : ''}
+                        <h4 class="text-sm font-bold">${esc(d.name)}</h4>
+                      </div>
+                      <button onclick="deleteDebt('${d.id}')" class="text-red-500 shrink-0">Hapus</button>
+                    </div>
+                    <p class="text-slate-500">Bunga ${d.interestRate}% • Jatuh tempo: <strong>${esc(d.dueDate)}</strong></p>
+                    <div class="flex justify-between"><span>Sisa: <strong class="text-red-600">${formatIDR(d.remaining)}</strong></span><span>Cicilan: <strong>${formatIDR(d.monthlyInstallment)}</strong></span></div>
+                    <div class="flex justify-between items-center pt-1">
+                      <span class="text-slate-500">${d.remaining <= 0 ? 'Lunas' : d.isReplacementDebt ? 'Mengembalikan saldo sumber' : `Estimasi lunas ±${mo} bln`}</span>
+                      ${d.remaining > 0 ? `<button onclick="payDebt('${d.id}')" class="rounded-xl bg-navy dark:bg-emerald-600 px-3 py-1.5 font-bold text-white">${d.isReplacementDebt ? 'Ganti / Lunasi' : 'Bayar Cicilan'}</button>` : ''}
+                    </div>
+                  </div>`;
+              }).join('')}
+            </div>`}
+        </div>`;
+    }
+
+    function openDebtModal() {
+      openModal('Catat Utang / Cicilan', `
+        <form onsubmit="saveDebt(event)" class="space-y-4 text-xs">
+          <div><label class="block font-semibold mb-1">Nama Utang</label><input id="dName" required class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2" /></div>
+          <div class="grid grid-cols-2 gap-3">
+            <div><label class="block font-semibold mb-1">Total Awal (Rp)</label><input id="dTotal" type="number" required class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2" /></div>
+            <div><label class="block font-semibold mb-1">Sisa Utang (Rp)</label><input id="dRem" type="number" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2" /></div>
+          </div>
+          <div class="grid grid-cols-3 gap-3">
+            <div><label class="block font-semibold mb-1">Cicilan/bln</label><input id="dInst" type="number" required class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2" /></div>
+            <div><label class="block font-semibold mb-1">Bunga (%)</label><input id="dRate" type="number" step="0.1" value="0" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2" /></div>
+            <div><label class="block font-semibold mb-1">Jatuh Tempo</label><input id="dDue" type="date" required value="${todayStr()}" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2" /></div>
+          </div>
+          <div class="flex justify-end gap-2"><button type="button" onclick="closeModal()" class="rounded-xl border px-4 py-2 font-semibold">Batal</button><button type="submit" class="rounded-xl bg-red-600 px-5 py-2 font-bold text-white">Simpan</button></div>
+        </form>`);
+    }
+
+    function saveDebt(e) {
+      e.preventDefault();
+      const total = Number(document.getElementById('dTotal').value);
+      state.debts.push({
+        id: `debt-${Date.now()}`,
+        name: document.getElementById('dName').value.trim(),
+        total,
+        remaining: Number(document.getElementById('dRem').value) || total,
+        monthlyInstallment: Number(document.getElementById('dInst').value),
+        interestRate: Number(document.getElementById('dRate').value) || 0,
+        dueDate: document.getElementById('dDue').value,
+      });
+      saveState(); closeModal(); showToast('Utang dicatat'); render();
+    }
+
+    function payDebt(id) {
+      const d = state.debts.find((x) => x.id === id);
+      if (!d) return;
+      const pay = Math.min(d.remaining, d.monthlyInstallment || d.remaining);
+      d.remaining = Math.max(0, d.remaining - pay);
+
+      // Return balance to original source if this is a replacement debt
+      if (d.isReplacementDebt && d.sourceType && d.sourceId) {
+        if (d.sourceType === 'saving' || d.sourceType === 'emergency') {
+          const s = state.savings.find((x) => x.id === d.sourceId);
+          if (s) {
+            s.balance += pay;
+            s.history = [{ date: todayStr(), mode: 'deposit', amount: pay, note: `Penggantian: ${d.name}` }, ...(s.history || [])];
+          }
+        } else if (d.sourceType === 'goal') {
+          const g = state.goals.find((x) => x.id === d.sourceId);
+          if (g) {
+            g.collected += pay;
+            g.history = [{ date: todayStr(), mode: 'deposit', amount: pay, note: `Penggantian: ${d.name}` }, ...(g.history || [])];
+          }
+        }
+      }
+      saveState();
+      showToast(d.isReplacementDebt ? `Utang diganti ${formatIDR(pay)} & dikembalikan ke sumber dana` : `Cicilan ${formatIDR(pay)} dibayar`);
+      render();
+    }
+
+    function deleteDebt(id) {
+      openConfirm('Hapus Utang?', 'Data kewajiban ini akan dihapus.', () => {
+        state.debts = state.debts.filter((d) => d.id !== id);
+        saveState(); showToast('Data utang dihapus'); render();
+      });
+    }
+
+    // --- 9. PIUTANG / ORANG UTANG (TAB BARU) ---
+    function renderReceivables(el) {
+      const activeList = state.receivables.filter((r) => Number(r.remaining || 0) > 0);
+      const totalActive = activeList.reduce((s, r) => s + Number(r.remaining || 0), 0);
+
+      el.innerHTML = `
+        <div class="space-y-6">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            ${statCardHTML('Total Piutang Aktif', formatIDR(totalActive), 'Uang yang dipinjam orang lain', 'hand-coins', 'amber')}
+            ${statCardHTML('Peminjam Aktif', `${activeList.length} Orang`, `${state.receivables.length - activeList.length} sudah lunas`, 'users', 'navy')}
+            <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 flex items-center justify-between">
+              <div><p class="text-xs font-semibold text-slate-500">Catat Piutang</p><p class="text-[11px] text-slate-400">Orang lain berutang ke saya</p></div>
+              <button onclick="openReceivableModal()" class="rounded-xl bg-emerald-600 px-4 py-2.5 text-xs font-bold text-white">+ Catat</button>
+            </div>
+          </div>
+
+          ${state.receivables.length === 0 ? `<p class="text-xs text-slate-500 py-10 text-center rounded-2xl border border-dashed border-slate-300 dark:border-slate-700">Belum ada catatan orang yang berutang kepada Anda.</p>` : `
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              ${state.receivables.map((r) => {
+                const paid = Number(r.remaining || 0) <= 0;
+                return `
+                  <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-2.5 text-xs">
+                    <div class="flex justify-between items-start gap-2">
+                      <div>
+                        <span class="rounded-full px-2 py-0.5 text-[10px] font-bold ${paid ? 'bg-emerald-500/10 text-emerald-600' : 'bg-amber-500/10 text-amber-600'}">${paid ? 'Lunas' : 'Belum Lunas'}</span>
+                        <h4 class="text-sm font-bold mt-1.5">${esc(r.borrower)}</h4>
+                      </div>
+                      <button onclick="deleteReceivable('${r.id}')" class="text-red-500">Hapus</button>
+                    </div>
+                    <p class="text-slate-500">Pinjam: ${esc(r.borrowDate)} • Jatuh tempo: <strong>${esc(r.dueDate || '-')}</strong></p>
+                    ${r.notes ? `<p class="text-slate-500">${esc(r.notes)}</p>` : ''}
+                    <div class="flex justify-between pt-1">
+                      <span>Total: <strong>${formatIDR(r.total)}</strong></span>
+                      <span>Sisa: <strong class="${paid ? 'text-emerald-600' : 'text-amber-600'}">${formatIDR(r.remaining)}</strong></span>
+                    </div>
+                    ${!paid ? `
+                      <div class="flex gap-2 pt-2">
+                        <button onclick="openReceivablePayModal('${r.id}')" class="flex-1 rounded-xl bg-navy dark:bg-emerald-600 py-2 font-bold text-white">Catat Pembayaran</button>
+                        <button onclick="settleReceivable('${r.id}')" class="rounded-xl border border-emerald-600 text-emerald-600 px-3 py-2 font-bold">Lunasi</button>
+                      </div>` : ''}
+                  </div>`;
+              }).join('')}
+            </div>`}
+        </div>`;
+    }
+
+    function openReceivableModal() {
+      openModal('Catat Piutang (Orang Utang)', `
+        <form onsubmit="saveReceivable(event)" class="space-y-4 text-xs">
+          <div><label class="block font-semibold mb-1">Nama Peminjam</label><input id="recName" required placeholder="Contoh: Budi" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2" /></div>
+          <div class="grid grid-cols-2 gap-3">
+            <div><label class="block font-semibold mb-1">Nominal Pinjaman (Rp)</label><input id="recAmt" type="number" required min="1" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2" /></div>
+            <div><label class="block font-semibold mb-1">Tanggal Pinjam</label><input id="recDate" type="date" required value="${todayStr()}" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2" /></div>
+          </div>
+          <div><label class="block font-semibold mb-1">Tanggal Jatuh Tempo</label><input id="recDue" type="date" value="${addDays(todayStr(), 14)}" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2" /></div>
+          <div><label class="block font-semibold mb-1">Catatan</label><input id="recNotes" type="text" placeholder="Keperluan pinjaman..." class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2" /></div>
+          <div class="flex justify-end gap-2"><button type="button" onclick="closeModal()" class="rounded-xl border px-4 py-2 font-semibold">Batal</button><button type="submit" class="rounded-xl bg-emerald-600 px-5 py-2 font-bold text-white">Simpan</button></div>
+        </form>`);
+    }
+
+    function saveReceivable(e) {
+      e.preventDefault();
+      const amount = Number(document.getElementById('recAmt').value);
+      state.receivables.unshift({
+        id: `rec-${Date.now()}`,
+        borrower: document.getElementById('recName').value.trim(),
+        total: amount,
+        remaining: amount,
+        borrowDate: document.getElementById('recDate').value,
+        dueDate: document.getElementById('recDue').value,
+        notes: document.getElementById('recNotes').value.trim(),
+      });
+      saveState(); closeModal(); showToast('Piutang berhasil dicatat'); render();
+    }
+
+    function openReceivablePayModal(id) {
+      const r = state.receivables.find((x) => x.id === id);
+      if (!r) return;
+      openModal(`Pembayaran dari ${r.borrower}`, `
+        <form onsubmit="submitReceivablePay(event,'${id}')" class="space-y-4 text-xs">
+          <p class="text-slate-500">Sisa piutang saat ini: <strong>${formatIDR(r.remaining)}</strong></p>
+          <div><label class="block font-semibold mb-1">Nominal Dibayar (Rp)</label><input id="recPayAmt" type="number" required min="1" max="${r.remaining}" value="${r.remaining}" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2" /></div>
+          <div class="flex justify-end gap-2"><button type="button" onclick="closeModal()" class="rounded-xl border px-4 py-2 font-semibold">Batal</button><button type="submit" class="rounded-xl bg-emerald-600 px-5 py-2 font-bold text-white">Simpan</button></div>
+        </form>`);
+    }
+
+    function submitReceivablePay(e, id) {
+      e.preventDefault();
+      const pay = Number(document.getElementById('recPayAmt').value);
+      const r = state.receivables.find((x) => x.id === id);
+      if (!r) return;
+      r.remaining = Math.max(0, r.remaining - pay);
+      saveState(); closeModal(); showToast(`Pembayaran ${formatIDR(pay)} dicatat`); render();
+    }
+
+    function settleReceivable(id) {
+      const r = state.receivables.find((x) => x.id === id);
+      if (!r) return;
+      r.remaining = 0;
+      saveState(); showToast(`Piutang ${r.borrower} dilunasi`); render();
+    }
+
+    function deleteReceivable(id) {
+      openConfirm('Hapus Piutang?', 'Data piutang ini akan dihapus permanen.', () => {
+        state.receivables = state.receivables.filter((r) => r.id !== id);
+        saveState(); showToast('Data piutang dihapus'); render();
+      });
+    }
+
+    // --- 10. EVALUATION ---
+    function renderEvaluation(el, m) {
+      const hasEnough = (m.periodIncomes.length + m.periodExpenses.length) >= 3;
+      const net = m.totalIncomePeriod - m.totalExpensePeriod;
+      const wants = m.periodExpenses.filter((e) => e.needWant === 'Keinginan').reduce((s, e) => s + Number(e.amount || 0), 0);
+      const wantsPct = m.totalExpensePeriod > 0 ? (wants / m.totalExpensePeriod) * 100 : 0;
+      let score = 50;
+      if (m.totalIncomePeriod > 0) {
+        score += net >= 0 ? 15 : -20;
+        if (m.savingsRate >= 20) score += 20;
+        else if (m.savingsRate >= 10) score += 10;
+      }
+      score += wantsPct <= 30 ? 10 : wantsPct > 50 ? -15 : 0;
+      if (m.totalEmergencyFund >= state.emergencyConfig.monthlyEssential * 3) score += 5;
+      score = Math.max(0, Math.min(100, Math.round(score)));
+
+      const catMap = {};
+      m.periodExpenses.forEach((e) => { catMap[e.category] = (catMap[e.category] || 0) + Number(e.amount || 0); });
+      const topCat = Object.entries(catMap).sort((a, b) => b[1] - a[1])[0];
+
+      el.innerHTML = `
+        <div class="space-y-6">
+          ${!hasEnough ? `
+            <div class="rounded-2xl border border-amber-500/30 bg-amber-500/10 p-4 text-xs text-amber-800 dark:text-amber-300">
+              <p class="font-bold">Evaluasi Masih Bersifat Sementara</p>
+              <p class="mt-0.5">Tambahkan lebih banyak transaksi pemasukan dan pengeluaran agar analisis lebih akurat.</p>
+            </div>` : ''}
+          <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 flex items-center gap-6">
+            <div class="h-24 w-24 rounded-full border-8 border-emerald-500/20 flex flex-col items-center justify-center shrink-0">
+              <span class="text-2xl font-black">${score}</span><span class="text-[10px] text-slate-500">/100</span>
+            </div>
+            <div>
+              <h3 class="text-base font-bold">Skor Kesehatan Keuangan: <span class="${score >= 70 ? 'text-emerald-600' : score >= 50 ? 'text-amber-500' : 'text-red-500'}">${score >= 70 ? 'Sehat' : score >= 50 ? 'Cukup' : 'Perlu Perhatian'}</span></h3>
+              <p class="text-xs text-slate-500 mt-1">Dihitung dari arus kas, rasio tabungan, porsi keinginan vs kebutuhan, serta kecukupan dana darurat.</p>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+            <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5"><h4 class="font-bold text-navy dark:text-emerald-400">1. Kondisi Keuangan Saat Ini</h4><p class="mt-1.5 text-slate-600 dark:text-slate-300">${net >= 0 ? `Surplus ${formatIDR(net)} dengan rasio tabungan ${m.savingsRate}%.` : `Defisit ${formatIDR(Math.abs(net))}.`}</p></div>
+            <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5"><h4 class="font-bold text-navy dark:text-emerald-400">2. Hal Positif</h4><p class="mt-1.5 text-slate-600 dark:text-slate-300">Total tabungan, target & dana darurat terkumpul sebesar ${formatIDR(m.totalSavings)}.</p></div>
+            <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5"><h4 class="font-bold text-navy dark:text-emerald-400">3. Kebiasaan yang Perlu Diperbaiki</h4><p class="mt-1.5 text-slate-600 dark:text-slate-300">${wantsPct > 30 ? `Rasio keinginan tinggi (${wantsPct.toFixed(1)}%). Idealisasi maksimal 30%.` : 'Rasio keinginan masih terkendali.'}</p></div>
+            <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5"><h4 class="font-bold text-navy dark:text-emerald-400">4. Risiko Keuangan</h4><p class="mt-1.5 text-slate-600 dark:text-slate-300">${m.totalEmergencyFund < state.emergencyConfig.monthlyEssential * 3 ? 'Dana darurat belum mencapai 3 bulan pengeluaran wajib.' : 'Dana darurat dasar sudah aman.'}</p></div>
+            <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5"><h4 class="font-bold text-navy dark:text-emerald-400">5. Rekomendasi Perbaikan</h4><p class="mt-1.5 text-slate-600 dark:text-slate-300">${topCat ? `Evaluasi kategori terbesar: ${topCat[0]} (${formatIDR(topCat[1])}).` : 'Lanjutkan pencatatan transaksi rutin.'}</p></div>
+            <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5"><h4 class="font-bold text-navy dark:text-emerald-400">6. Target Periode Berikutnya</h4><p class="mt-1.5 text-slate-600 dark:text-slate-300">Pertahankan rasio tabungan minimal 20% dan patuhi seluruh batas anggaran.</p></div>
+          </div>
+        </div>`;
+    }
+
+    // --- 11. AI FINANCIAL ADVISOR ---
+    function renderAI(el, m) {
+      el.innerHTML = `
+        <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 flex flex-col h-[72vh] overflow-hidden">
+          <div class="border-b border-slate-200 dark:border-slate-800 px-5 py-3.5 flex items-center gap-2">
+            <i data-lucide="sparkles" class="w-5 h-5 text-emerald-500"></i>
+            <div><h3 class="text-sm font-bold">AI Financial Advisor (Analitik Lokal)</h3><p class="text-[11px] text-slate-500">Tidak mengubah data tanpa persetujuan Anda</p></div>
+          </div>
+          <div class="flex-1 overflow-y-auto p-5 space-y-3">
+            ${aiMessages.map((msg) => `
+              <div class="flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}">
+                <div class="max-w-[85%] rounded-2xl px-4 py-3 text-xs whitespace-pre-line ${msg.role === 'user' ? 'bg-navy dark:bg-emerald-600 text-white' : 'bg-slate-100 dark:bg-slate-800'}">${esc(msg.text)}</div>
+              </div>`).join('')}
+          </div>
+          <div class="border-t border-slate-200 dark:border-slate-800 px-4 pt-2 flex flex-wrap gap-1.5">
+            ${['Analisis keuangan saya', 'Cara menghemat bulan ini?', 'Pembagian pemasukan ideal'].map((q) => `<button onclick="sendAI('${q}')" class="rounded-full border border-slate-200 dark:border-slate-700 px-3 py-1 text-[11px] hover:bg-slate-100 dark:hover:bg-slate-800">${q}</button>`).join('')}
+          </div>
+          <form onsubmit="event.preventDefault(); sendAI(document.getElementById('aiInput').value); document.getElementById('aiInput').value='';" class="p-3 flex gap-2">
+            <input id="aiInput" type="text" placeholder="Tanyakan analisis keuangan..." class="flex-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3.5 py-2 text-xs" />
+            <button type="submit" class="rounded-xl bg-navy dark:bg-emerald-600 px-4 py-2 text-xs font-bold text-white">Kirim</button>
+          </form>
+        </div>`;
+    }
+
+    function sendAI(text) {
+      if (!text || !text.trim()) return;
+      const m = computeMetrics();
+      aiMessages.push({ role: 'user', text: text.trim() });
+      const q = text.toLowerCase();
+      const catMap = {};
+      m.monthExpenses.forEach((e) => { catMap[e.category] = (catMap[e.category] || 0) + Number(e.amount || 0); });
+      const top = Object.entries(catMap).sort((a, b) => b[1] - a[1])[0];
+
+      let reply = `Ringkasan data aktual Anda:\n• Pemasukan: ${formatIDR(m.totalIncomePeriod)}\n• Pengeluaran: ${formatIDR(m.totalExpensePeriod)}\n• Rasio tabungan: ${m.savingsRate}%\n• Dana Darurat: ${formatIDR(m.totalEmergencyFund)}\n• Piutang Aktif: ${formatIDR(m.totalReceivablesActive)}`;
+      if (q.includes('hemat') && top) {
+        reply += `\n\nSaran Penghematan: Kategori terbesar bulan ini adalah ${top[0]} (${formatIDR(top[1])}). Cobalah mengurangi 10–15% (${formatIDR(top[1] * 0.1)} – ${formatIDR(top[1] * 0.15)}) dan alihkan ke tabungan utama.`;
+      } else if (q.includes('pembagian') || q.includes('bagi')) {
+        const base = m.totalIncomePeriod || 5000000;
+        reply += `\n\nSimulasi 50/30/20 dari ${formatIDR(base)}:\n• Kebutuhan (50%): ${formatIDR(base * 0.5)}\n• Keinginan (30%): ${formatIDR(base * 0.3)}\n• Tabungan/Dana Darurat (20%): ${formatIDR(base * 0.2)}`;
+      }
+      aiMessages.push({ role: 'assistant', text: reply });
+      render();
+    }
+
+    // --- 12. CALENDAR ---
+    function renderCalendar(el, m) {
+      const events = [
+        ...state.incomes.map((i) => ({ date: i.date, title: `Pemasukan: ${i.source}`, amt: i.amount, color: 'text-emerald-600' })),
+        ...state.debts.map((d) => ({ date: d.dueDate, title: `Jatuh Tempo: ${d.name}`, amt: d.remaining, color: 'text-red-600' })),
+        ...state.receivables.filter((r) => r.remaining > 0 && r.dueDate).map((r) => ({ date: r.dueDate, title: `Tagih Piutang: ${r.borrower}`, amt: r.remaining, color: 'text-amber-600' })),
+        ...state.goals.map((g) => ({ date: g.deadline, title: `Deadline Target: ${g.name}`, amt: g.target, color: 'text-blue-600' })),
+      ].sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+
+      el.innerHTML = `
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div class="lg:col-span-2 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5">
+            <h3 class="text-sm font-bold mb-4">Jadwal Keuangan</h3>
+            ${events.length === 0 ? `<p class="text-xs text-slate-500 py-8 text-center">Belum ada jadwal keuangan.</p>` : `
+              <div class="divide-y divide-slate-100 dark:divide-slate-800">
+                ${events.map((ev) => `<div class="flex justify-between py-3 text-xs"><div><p class="font-semibold">${esc(ev.title)}</p><p class="text-slate-500">${esc(ev.date)}</p></div><span class="font-bold ${ev.color}">${formatIDR(ev.amt)}</span></div>`).join('')}
+              </div>`}
+          </div>
+          <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5">
+            <h3 class="text-sm font-bold mb-4">Pengingat Aktif</h3>
+            ${m.notifications.length === 0 ? `<p class="text-xs text-slate-500">Tidak ada pengingat mendesak.</p>` : m.notifications.map((n) => `<div class="rounded-xl bg-slate-50 dark:bg-slate-800 p-3 text-xs mb-2"><p class="font-bold">${esc(n.title)}</p><p class="text-slate-500">${esc(n.desc)}</p></div>`).join('')}
+          </div>
+        </div>`;
+    }
+
+    // --- 13. REPORTS ---
+    function renderReports(el, m) {
+      el.innerHTML = `
+        <div class="space-y-6">
+          <div class="flex flex-wrap justify-between items-center gap-3">
+            <div><h3 class="text-sm font-bold">Laporan Keuangan</h3><p class="text-xs text-slate-500">Periode ${m.range.start} s/d ${m.range.end}</p></div>
+            <div class="flex gap-2 no-print">
+              <button onclick="exportCSV()" class="rounded-xl bg-emerald-600 px-4 py-2 text-xs font-bold text-white">Ekspor CSV</button>
+              <button onclick="window.print()" class="rounded-xl border border-slate-200 dark:border-slate-700 px-4 py-2 text-xs font-bold">Cetak / PDF</button>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            ${statCardHTML('Total Pemasukan', formatIDR(m.totalIncomePeriod), '', 'trending-up', 'green')}
+            ${statCardHTML('Total Pengeluaran', formatIDR(m.totalExpensePeriod), '', 'trending-down', 'red')}
+            ${statCardHTML('Arus Kas Bersih', formatIDR(m.totalIncomePeriod - m.totalExpensePeriod), `Tabungan & Target: ${formatIDR(m.totalSavings)}`, 'wallet', 'navy')}
+          </div>
+        </div>`;
+    }
+
+    function exportCSV() {
+      const m = computeMetrics();
+      const rows = [['Tanggal', 'Jenis', 'Kategori', 'Deskripsi', 'Sumber', 'Nominal']];
+      m.periodIncomes.forEach((i) => rows.push([i.date, 'Pemasukan', i.category, i.source, i.walletId || '', i.amount]));
+      m.periodExpenses.forEach((e) => rows.push([e.date, 'Pengeluaran', e.category, e.description || '', e.sourceLabel || 'Dompet', e.amount]));
+      const csv = rows.map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
+      a.download = `laporan-finwise-${todayStr()}.csv`;
+      a.click();
+      showToast('Laporan CSV diunduh');
+    }
+
+    // --- 14. SETTINGS ---
+    function renderSettings(el, m) {
+      el.innerHTML = `
+        <div class="space-y-6">
+          <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-4">
+            <h3 class="text-sm font-bold">Multi Rekening / Dompet</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              ${state.wallets.map((w) => `<div class="rounded-xl bg-slate-50 dark:bg-slate-800 p-4"><p class="text-[10px] font-bold uppercase text-slate-500">${esc(w.type)}</p><p class="text-xs font-bold">${esc(w.name)}</p><p class="text-sm font-extrabold text-navy dark:text-emerald-400 mt-1">${formatIDR(m.walletBalances[w.id] || 0)}</p></div>`).join('')}
+            </div>
+            <form onsubmit="addWallet(event)" class="flex flex-col sm:flex-row gap-2 text-xs">
+              <input id="wName" required placeholder="Nama dompet baru" class="flex-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2" />
+              <select id="wType" class="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2"><option>Tunai</option><option>Bank</option><option>E-Wallet</option></select>
+              <button type="submit" class="rounded-xl bg-navy dark:bg-emerald-600 px-4 py-2 font-bold text-white">Tambah Dompet</button>
+            </form>
+          </div>
+
+          <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-3">
+            <h3 class="text-sm font-bold">Transfer Antar Rekening</h3>
+            <p class="text-xs text-slate-500">Tidak dihitung sebagai pemasukan atau pengeluaran baru.</p>
+            <form onsubmit="doTransfer(event)" class="grid grid-cols-1 sm:grid-cols-4 gap-3 text-xs">
+              <select id="trFrom" class="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2">${state.wallets.map((w) => `<option value="${w.id}">Dari: ${esc(w.name)}</option>`).join('')}</select>
+              <select id="trTo" class="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2">${state.wallets.map((w) => `<option value="${w.id}">Ke: ${esc(w.name)}</option>`).join('')}</select>
+              <input id="trAmt" type="number" required min="1" placeholder="Nominal (Rp)" class="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2" />
+              <button type="submit" class="rounded-xl bg-blue-600 px-4 py-2 font-bold text-white">Transfer</button>
+            </form>
+          </div>
+
+          <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 flex flex-wrap items-center justify-between gap-3 text-xs">
+            <div class="space-y-1">
+              <div class="flex flex-wrap gap-2">
+                <button onclick="exportBackupJSON()" class="rounded-xl bg-emerald-600 px-4 py-2 font-bold text-white">Cadangkan JSON</button>
+                <label class="rounded-xl border border-slate-200 dark:border-slate-700 px-4 py-2 font-bold cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800">Pulihkan JSON (Lama/Baru)<input type="file" accept=".json" onchange="importBackupJSON(event)" class="hidden" /></label>
+              </div>
+              <p class="text-[11px] text-slate-500">Mendukung penuh file cadangan JSON dari versi lama (<code>finwise_smart_finance_v1</code>).</p>
+            </div>
+            <button onclick="resetAllData()" class="rounded-xl bg-red-600 px-4 py-2 font-bold text-white">Reset Data</button>
+          </div>
+        </div>`;
+    }
+
+    function addWallet(e) {
+      e.preventDefault();
+      state.wallets.push({ id: `w-${Date.now()}`, name: document.getElementById('wName').value.trim(), type: document.getElementById('wType').value, initialBalance: 0 });
+      saveState(); showToast('Dompet ditambahkan'); render();
+    }
+
+    function doTransfer(e) {
+      e.preventDefault();
+      const from = document.getElementById('trFrom').value;
+      const to = document.getElementById('trTo').value;
+      const amount = Number(document.getElementById('trAmt').value);
+      if (from === to) return showToast('Pilih rekening yang berbeda', 'error');
+      state.transfers.unshift({ id: `tr-${Date.now()}`, fromWalletId: from, toWalletId: to, amount, date: todayStr() });
+      saveState(); showToast('Transfer antar rekening dicatat'); render();
+    }
+
+    function exportBackupJSON() {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' }));
+      a.download = `finwise-backup-${todayStr()}.json`;
+      a.click();
+      showToast('Cadangan JSON diunduh');
+    }
+
+    // Backward-compatible JSON importer
+    function importBackupJSON(e) {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        try {
+          const parsed = JSON.parse(ev.target.result);
+          state = migrateState(parsed);
+          saveState();
+          applyTheme();
+          showToast('Data JSON berhasil dipulihkan & dimigrasikan');
+          render();
+        } catch {
+          showToast('File JSON tidak valid', 'error');
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    }
+
+    function resetAllData() {
+      openConfirm('Reset Semua Data?', 'Seluruh transaksi, anggaran, tabungan, dan target akan dikembalikan ke awal.', () => {
+        state = getDefaultState();
+        saveState(); applyTheme(); showToast('Data berhasil direset'); render();
+      });
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      applyTheme();
+      render();
+    });
+  </script>
+</body>
+</html>
